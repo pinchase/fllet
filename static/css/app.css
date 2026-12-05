@@ -1,6 +1,6 @@
 :root {
   --ink: #111711;
-  --muted: #59645b;
+  --muted: #435047;
   --line: #dfe6df;
   --surface: #ffffff;
   --canvas: #f4f7f3;
@@ -257,3 +257,31 @@ form input:focus, form select:focus, form textarea:focus { border-color: #55a96b
 .home-footer .brand-mark { border-radius: 8px; height: 32px; width: 32px; }
 @media (max-width: 900px) { .home-hero-grid { gap: 45px; grid-template-columns: 1fr; padding-bottom: 62px; padding-top: 62px; } .home-hero-copy { max-width: 700px; } .home-visual { max-width: 640px; transform: none; width: 100%; } }
 @media (max-width: 600px) { .home-nav { height: 68px; } .home-hero h1 { font-size: clamp(2.55rem, 12vw, 3.5rem); } .home-feature-grid { grid-template-columns: 1fr; } .home-access-inner { align-items: flex-start; flex-direction: column; } .home-footer > div { align-items: flex-start; flex-direction: column; gap: 12px; } .home-visual { padding: 19px; } }
+
+/* High contrast interaction states across the app */
+.app-body .eyebrow, .app-body .section-kicker, .app-body .table thead th,
+.app-body .app-footer, .app-body .heading-note, .app-body .filter-to { color: #435047; }
+.sidebar-link:hover, .sidebar-link:focus-visible { background: #16803c; color: #fff; transform: translateX(2px); }
+.sidebar-link:hover i, .sidebar-link:focus-visible i, .sidebar-link.active i { color: #fff; }
+.sidebar-link.active { background: #16803c; box-shadow: inset 3px 0 0 #55c878; color: #fff; }
+.table-hover > tbody > tr:hover > * { background-color: #e8f3e9 !important; color: #101510; }
+.section-action:hover, .back-link:hover, .app-body a:not(.btn):not(.sidebar-link):not(.brand-link):hover { color: #105e2c; text-decoration: underline; text-underline-offset: 3px; }
+.app-body .btn-primary:hover, .app-body .btn-primary:focus-visible { background: #105e2c; border-color: #105e2c; color: #fff; }
+.app-body .btn-outline-primary:hover, .app-body .btn-outline-primary:focus-visible { background: #16803c; border-color: #105e2c; color: #fff; }
+.app-body .btn-outline-secondary:hover, .app-body .btn-outline-secondary:focus-visible { background: #101510; border-color: #101510; color: #fff; }
+.app-body a:focus-visible, .app-body button:focus-visible, .app-body input:focus-visible,
+.app-body select:focus-visible, .app-body textarea:focus-visible {
+  outline: 3px solid #16803c;
+  outline-offset: 3px;
+}
+.app-body form input:focus-visible, .app-body form select:focus-visible, .app-body form textarea:focus-visible {
+  border-color: #105e2c;
+  box-shadow: 0 0 0 .22rem rgba(22,128,60,.24);
+}
+.home-body a:focus-visible, .home-body button:focus-visible {
+  outline: 3px solid #55c878;
+  outline-offset: 4px;
+}
+.home-text-link:hover { color: #8ce0a0; text-decoration: underline; text-underline-offset: 3px; }
+.home-nav-login:hover { background: #55c878; border-color: #55c878; color: #101510; }
+.btn-home-primary:hover, .btn-home-primary:focus-visible { background: #55c878; border-color: #55c878; color: #101510; }
