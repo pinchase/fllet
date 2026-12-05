@@ -22,11 +22,10 @@ The default local database is `db.sqlite3`. Set `DATABASE_URL` to a PostgreSQL U
 
 `python manage.py setup_roles` creates these Django groups:
 
-- **Administrator**: full application and administration access, including users, configuration, audit records, and all operational modules.
-- **Management**: dashboard, upcoming/overdue items, historical records, reports, exports, and management alerts.
-- **Operations Officer**: create and correct authorised vehicle, personnel, mileage, fuel, delivery, maintenance, schedule, and compliance records.
-- **Data Entry Officer**: submit and correct authorised operational records; no user or system-configuration administration.
-- **Viewer**: read-only dashboards, records, upcoming items, and reports.
+- **Administrator**: full application access, including dashboards, reports, records, configuration, audit history, and administration. Use a Django superuser for the primary administrator account.
+- **Data Entry Officer**: can submit operational records and imports, but cannot view record lists, dashboards, reports, import history, or edit existing records. Forms may show limited vehicle/personnel choices needed to submit linked records. This role has no Django admin permissions.
+
+Assign staff accounts to **Data Entry Officer** in Django admin under Users. Do not grant them `is_staff` or `is_superuser`. After changing group membership, run `python manage.py setup_roles` to refresh the role groups.
 
 Users still require a Django login. New screens never grant access to anonymous users.
 

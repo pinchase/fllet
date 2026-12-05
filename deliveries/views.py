@@ -4,13 +4,14 @@ from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
 
 from audit.services import record_change, snapshot
-from fleetops.permissions import EDIT_GROUPS, role_required
+from fleetops.permissions import ADMIN_GROUPS, EDIT_GROUPS, role_required
 
 from .forms import DeliveryRecordForm
 from .models import DeliveryRecord
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def delivery_list(request):
     records = DeliveryRecord.objects.select_related("vehicle", "actual_driver")
     delivery_date = request.GET.get("date", "")
@@ -33,12 +34,12 @@ def delivery_create(request):
         else:
             record_change(user=request.user, action="create", instance=record)
             messages.success(request, "Delivery record saved.")
-            return redirect("deliveries:list")
+            return redirect("deliveries:create")
     return render(request, "deliveries/form.html", {"form": form, "title": "Record daily deliveries"})
 
 
 @login_required
-@role_required(EDIT_GROUPS)
+@role_required(ADMIN_GROUPS)
 def delivery_update(request, pk):
     record = get_object_or_404(DeliveryRecord, pk=pk)
     previous = snapshot(record)

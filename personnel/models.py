@@ -9,7 +9,6 @@ class StaffMember(models.Model):
         OPERATIONS = "operations", "Operations Officer"
         DATA_ENTRY = "data_entry", "Data Entry Officer"
         VIEWER = "viewer", "Viewer"
-        DRIVER = "driver", "Driver"
         ORDER_BOOKER = "order_booker", "Order Booker"
         VAN_SALES = "van_sales", "Van Sales Representative"
         DELIVERY = "delivery", "Delivery Personnel"

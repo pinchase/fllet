@@ -5,9 +5,11 @@ from audit.models import SystemConfiguration
 from .services import build_dashboard, management_alerts, selected_period
 from vehicles.models import Vehicle
 from vehicles.services import generate_due_alerts, upcoming_items
+from fleetops.permissions import ADMIN_GROUPS, role_required
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def dashboard(request):
     start, end, period_label = selected_period(request.GET)
     data = build_dashboard(start, end)
@@ -16,6 +18,7 @@ def dashboard(request):
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def upcoming(request):
     vehicle_id = request.GET.get("vehicle") or None
     item_type = request.GET.get("type") or None

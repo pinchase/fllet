@@ -4,7 +4,7 @@ from django.db import IntegrityError
 from django.shortcuts import get_object_or_404, redirect, render
 
 from audit.services import record_change, snapshot
-from fleetops.permissions import EDIT_GROUPS, role_required
+from fleetops.permissions import ADMIN_GROUPS, EDIT_GROUPS, role_required
 from vehicles.models import Vehicle
 
 from .forms import MileageRecordForm
@@ -12,6 +12,7 @@ from .models import MileageRecord
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def mileage_list(request):
     records = MileageRecord.objects.select_related("vehicle", "actual_operator")
     recording_date = request.GET.get("date", "")
@@ -34,12 +35,12 @@ def mileage_create(request):
         else:
             record_change(user=request.user, action="create", instance=record)
             messages.success(request, "Mileage record saved.")
-            return redirect("mileage:list")
+            return redirect("mileage:create")
     return render(request, "mileage/form.html", {"form": form, "title": "Record movement"})
 
 
 @login_required
-@role_required(EDIT_GROUPS)
+@role_required(ADMIN_GROUPS)
 def mileage_update(request, pk):
     record = get_object_or_404(MileageRecord, pk=pk)
     previous = snapshot(record)

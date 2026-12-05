@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from audit.services import record_change, snapshot
-from fleetops.permissions import EDIT_GROUPS, role_required
+from fleetops.permissions import ADMIN_GROUPS, EDIT_GROUPS, role_required
 from .analytics import update_fuel_anomalies
 
 from .forms import FuelTransactionForm
@@ -11,6 +11,7 @@ from .models import FuelTransaction
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def fuel_list(request):
     transactions = FuelTransaction.objects.select_related("vehicle", "actual_operator")
     refuelling_date = request.GET.get("date", "")
@@ -30,12 +31,12 @@ def fuel_create(request):
         update_fuel_anomalies(transaction.vehicle, request.user)
         record_change(user=request.user, action="create", instance=transaction)
         messages.success(request, "Fuel transaction saved.")
-        return redirect("fuel:list")
+        return redirect("fuel:create")
     return render(request, "fuel/form.html", {"form": form, "title": "Record fuel purchase"})
 
 
 @login_required
-@role_required(EDIT_GROUPS)
+@role_required(ADMIN_GROUPS)
 def fuel_update(request, pk):
     transaction = get_object_or_404(FuelTransaction, pk=pk)
     previous = snapshot(transaction)

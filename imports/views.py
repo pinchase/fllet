@@ -4,7 +4,7 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 
 from audit.services import record_change
-from fleetops.permissions import EDIT_GROUPS, role_required
+from fleetops.permissions import ADMIN_GROUPS, EDIT_GROUPS, role_required
 
 from .forms import ImportUploadForm
 from .models import ImportBatch
@@ -31,16 +31,18 @@ def import_view(request):
             messages.error(request, f"Import rejected: {len(errors)} validation error(s). No rows were imported.")
         else:
             messages.success(request, f"Imported {imported} row(s) successfully.")
-        return redirect("imports:history")
+        return redirect("imports:upload")
     return render(request, "imports/form.html", {"form": form})
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def import_history(request):
     return render(request, "imports/history.html", {"batches": ImportBatch.objects.select_related("uploaded_by")})
 
 
 @login_required
+@role_required(EDIT_GROUPS)
 def template_download(request, import_type):
     headers = REQUIRED_HEADERS.get(import_type)
     if not headers:

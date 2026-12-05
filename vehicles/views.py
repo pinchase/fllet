@@ -7,13 +7,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from audit.services import record_change, snapshot
-from fleetops.permissions import EDIT_GROUPS, role_required
+from fleetops.permissions import ADMIN_GROUPS, EDIT_GROUPS, role_required
 
 from .forms import ComplianceDocumentForm, ServiceScheduleForm, VehicleForm
 from .models import ComplianceDocument, ServiceSchedule, Vehicle, VehicleAssignment
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def vehicle_list(request):
     query = request.GET.get("q", "").strip()
     status = request.GET.get("status", "")
@@ -35,12 +36,12 @@ def vehicle_create(request):
             VehicleAssignment.objects.create(vehicle=vehicle, staff_member=vehicle.assigned_driver, start_date=vehicle.date_added, recorded_by=request.user)
         record_change(user=request.user, action="create", instance=vehicle)
         messages.success(request, "Vehicle registered.")
-        return redirect("vehicles:list")
+        return redirect("vehicles:create")
     return render(request, "vehicles/form.html", {"form": form, "title": "Register vehicle"})
 
 
 @login_required
-@role_required(EDIT_GROUPS)
+@role_required(ADMIN_GROUPS)
 def vehicle_update(request, pk):
     vehicle = get_object_or_404(Vehicle, pk=pk)
     previous = snapshot(vehicle)
@@ -60,6 +61,7 @@ def vehicle_update(request, pk):
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def schedule_list(request):
     schedules = ServiceSchedule.objects.select_related("vehicle").all()
     return render(request, "vehicles/schedule_list.html", {"schedules": schedules})
@@ -75,12 +77,12 @@ def schedule_create(request):
         schedule.save()
         record_change(user=request.user, action="create", instance=schedule)
         messages.success(request, "Service schedule saved.")
-        return redirect("vehicles:schedules")
+        return redirect("vehicles:schedule-create")
     return render(request, "vehicles/schedule_form.html", {"form": form, "title": "Add service schedule"})
 
 
 @login_required
-@role_required(EDIT_GROUPS)
+@role_required(ADMIN_GROUPS)
 def schedule_update(request, pk):
     schedule = get_object_or_404(ServiceSchedule, pk=pk)
     previous = snapshot(schedule)
@@ -96,6 +98,7 @@ def schedule_update(request, pk):
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def compliance_list(request):
     documents = ComplianceDocument.objects.select_related("vehicle", "staff_member").all()
     document_type = request.GET.get("type", "")
@@ -117,12 +120,12 @@ def compliance_create(request):
         document.save()
         record_change(user=request.user, action="create", instance=document)
         messages.success(request, "Compliance document saved.")
-        return redirect("vehicles:compliance")
+        return redirect("vehicles:compliance-create")
     return render(request, "vehicles/compliance_form.html", {"form": form, "title": "Add compliance document"})
 
 
 @login_required
-@role_required(EDIT_GROUPS)
+@role_required(ADMIN_GROUPS)
 def compliance_update(request, pk):
     document = get_object_or_404(ComplianceDocument, pk=pk)
     previous = snapshot(document)

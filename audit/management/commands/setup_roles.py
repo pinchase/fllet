@@ -4,10 +4,7 @@ from django.core.management.base import BaseCommand
 
 ROLE_PERMISSIONS = {
     "Administrator": "all",
-    "Management": {"view"},
-    "Operations Officer": {"view", "add", "change"},
-    "Data Entry Officer": {"view", "add", "change"},
-    "Viewer": {"view"},
+    "Data Entry Officer": set(),
 }
 
 
@@ -21,5 +18,5 @@ class Command(BaseCommand):
             if actions == "all":
                 group.permissions.set(permissions)
             else:
-                group.permissions.set(permissions.filter(codename__regex=r"^(%s)_" % "|".join(actions)))
+                group.permissions.clear()
             self.stdout.write(self.style.SUCCESS(f"{'Created' if created else 'Updated'} {name}"))

@@ -7,9 +7,11 @@ from vehicles.models import Vehicle
 from personnel.models import StaffMember
 
 from .services import REPORTS, export_response, report_rows
+from fleetops.permissions import ADMIN_GROUPS, role_required
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def report_view(request):
     kind = request.GET.get("report", "mileage")
     if kind not in REPORTS:

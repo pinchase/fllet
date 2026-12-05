@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from audit.services import record_change, snapshot
-from fleetops.permissions import EDIT_GROUPS, role_required
+from fleetops.permissions import ADMIN_GROUPS, EDIT_GROUPS, role_required
 from vehicles.models import Vehicle
 
 from .forms import MaintenanceRecordForm
@@ -11,6 +11,7 @@ from .models import MaintenanceRecord
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def maintenance_list(request):
     records = MaintenanceRecord.objects.select_related("vehicle")
     status = request.GET.get("status", "")
@@ -33,12 +34,12 @@ def maintenance_create(request):
             Vehicle.objects.filter(pk=record.vehicle_id).update(status=Vehicle.Status.MAINTENANCE)
         record_change(user=request.user, action="create", instance=record)
         messages.success(request, "Maintenance record saved.")
-        return redirect("maintenance:list")
+        return redirect("maintenance:create")
     return render(request, "maintenance/form.html", {"form": form, "title": "Record maintenance"})
 
 
 @login_required
-@role_required(EDIT_GROUPS)
+@role_required(ADMIN_GROUPS)
 def maintenance_update(request, pk):
     record = get_object_or_404(MaintenanceRecord, pk=pk)
     previous = snapshot(record)

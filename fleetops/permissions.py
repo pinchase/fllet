@@ -3,8 +3,9 @@ from functools import wraps
 from django.core.exceptions import PermissionDenied
 
 
-EDIT_GROUPS = {"Administrator", "Operations Officer", "Data Entry Officer"}
 ADMIN_GROUPS = {"Administrator"}
+ENTRY_GROUPS = {"Data Entry Officer"}
+EDIT_GROUPS = ADMIN_GROUPS | ENTRY_GROUPS
 
 
 def has_any_role(user, roles):

@@ -3,13 +3,14 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from audit.services import record_change, snapshot
-from fleetops.permissions import EDIT_GROUPS, role_required
+from fleetops.permissions import ADMIN_GROUPS, EDIT_GROUPS, role_required
 
 from .forms import StaffMemberForm
 from .models import StaffMember
 
 
 @login_required
+@role_required(ADMIN_GROUPS)
 def staff_list(request):
     query = request.GET.get("q", "").strip()
     staff = StaffMember.objects.all()
@@ -26,12 +27,12 @@ def staff_create(request):
         staff = form.save()
         record_change(user=request.user, action="create", instance=staff)
         messages.success(request, "Personnel record created.")
-        return redirect("personnel:list")
+        return redirect("personnel:create")
     return render(request, "personnel/form.html", {"form": form, "title": "Add personnel"})
 
 
 @login_required
-@role_required(EDIT_GROUPS)
+@role_required(ADMIN_GROUPS)
 def staff_update(request, pk):
     staff = get_object_or_404(StaffMember, pk=pk)
     previous = snapshot(staff)

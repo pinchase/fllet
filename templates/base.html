@@ -16,10 +16,11 @@
   <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="appSidebar" aria-label="Main navigation">
     <div class="sidebar-inner">
       <div class="sidebar-brand">
-        <a href="{% url 'dashboard' %}" class="brand-link"><span class="brand-mark"><i class="bi bi-truck-front-fill"></i></span><span><strong>Fleet<span>Ops</span></strong><small>Operations intelligence</small></span></a>
+        <a href="{% if request.user.is_superuser or perms.audit.view_systemconfiguration %}{% url 'dashboard' %}{% else %}{% url 'mileage:create' %}{% endif %}" class="brand-link"><span class="brand-mark"><i class="bi bi-truck-front-fill"></i></span><span><strong>Fleet<span>Ops</span></strong><small>Operations intelligence</small></span></a>
         <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close navigation"></button>
       </div>
       <nav class="sidebar-nav">
+        {% if request.user.is_superuser or perms.audit.view_systemconfiguration %}
         <span class="nav-section-label">Workspace</span>
         <a class="sidebar-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-grid-1x2-fill"></i><span>Dashboard</span></a>
         <a class="sidebar-link {% if request.resolver_match.url_name == 'upcoming' %}active{% endif %}" href="{% url 'upcoming' %}"><i class="bi bi-bell-fill"></i><span>Upcoming & overdue</span><span class="nav-dot"></span></a>
@@ -36,12 +37,24 @@
         <span class="nav-section-label">Insights</span>
         <a class="sidebar-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}" href="{% url 'reports' %}"><i class="bi bi-bar-chart-fill"></i><span>Reports</span></a>
         <a class="sidebar-link {% if request.resolver_match.namespace == 'imports' %}active{% endif %}" href="{% url 'imports:history' %}"><i class="bi bi-upload"></i><span>Imports</span></a>
+        {% else %}
+        <span class="nav-section-label">Data entry</span>
+        <a class="sidebar-link" href="{% url 'personnel:create' %}"><i class="bi bi-person-plus-fill"></i><span>Add personnel</span></a>
+        <a class="sidebar-link" href="{% url 'vehicles:create' %}"><i class="bi bi-car-front-fill"></i><span>Register vehicle</span></a>
+        <a class="sidebar-link" href="{% url 'vehicles:schedule-create' %}"><i class="bi bi-calendar2-check-fill"></i><span>Add service schedule</span></a>
+        <a class="sidebar-link" href="{% url 'vehicles:compliance-create' %}"><i class="bi bi-shield-check"></i><span>Add compliance document</span></a>
+        <a class="sidebar-link" href="{% url 'mileage:create' %}"><i class="bi bi-speedometer2"></i><span>Record mileage</span></a>
+        <a class="sidebar-link" href="{% url 'fuel:create' %}"><i class="bi bi-fuel-pump-fill"></i><span>Record fuel</span></a>
+        <a class="sidebar-link" href="{% url 'deliveries:create' %}"><i class="bi bi-box-seam-fill"></i><span>Record deliveries</span></a>
+        <a class="sidebar-link" href="{% url 'maintenance:create' %}"><i class="bi bi-tools"></i><span>Record maintenance</span></a>
+        <a class="sidebar-link" href="{% url 'imports:upload' %}"><i class="bi bi-upload"></i><span>Upload data</span></a>
+        {% endif %}
       </nav>
       <div class="sidebar-footer"><div class="status-indicator"><span></span> System operational</div><small>FleetOps v1.0</small></div>
     </div>
   </aside>
   <div class="app-main-wrap">
-    <header class="app-topbar"><div class="d-flex align-items-center gap-3"><button class="mobile-menu-button d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-label="Open navigation"><i class="bi bi-list"></i></button><div class="topbar-context"><span class="context-kicker">Company fleet</span><span class="context-title">Operations control centre</span></div></div><div class="topbar-actions"><a class="topbar-icon" href="{% url 'upcoming' %}" title="Upcoming and overdue"><i class="bi bi-bell"></i></a><div class="user-menu"><span class="user-avatar">{{ request.user.get_username|first|upper }}</span><span class="user-name">{{ request.user.get_username }}</span></div><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary signout-button" type="submit">Sign out</button></form></div></header>
+    <header class="app-topbar"><div class="d-flex align-items-center gap-3"><button class="mobile-menu-button d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-label="Open navigation"><i class="bi bi-list"></i></button><div class="topbar-context"><span class="context-kicker">Company fleet</span><span class="context-title">{% if request.user.is_superuser or perms.audit.view_systemconfiguration %}Operations control centre{% else %}Data entry{% endif %}</span></div></div><div class="topbar-actions">{% if request.user.is_superuser or perms.audit.view_systemconfiguration %}<a class="topbar-icon" href="{% url 'upcoming' %}" title="Upcoming and overdue"><i class="bi bi-bell"></i></a>{% endif %}<div class="user-menu"><span class="user-avatar">{{ request.user.get_username|first|upper }}</span><span class="user-name">{{ request.user.get_username }}</span></div><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary signout-button" type="submit">Sign out</button></form></div></header>
     <main class="app-main"><div class="content-container">{% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }} app-alert" role="alert"><i class="bi {% if message.tags == 'success' %}bi-check-circle-fill{% elif message.tags == 'error' %}bi-exclamation-triangle-fill{% else %}bi-info-circle-fill{% endif %}"></i><span>{{ message }}</span></div>{% endfor %}
 {% else %}
 <main class="auth-shell">
