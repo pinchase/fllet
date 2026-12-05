@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Fleet Operations{% endblock %}
+{% block content %}
+<div class="page-heading dashboard-heading">
+  <div>
+    <div class="eyebrow"><span class="eyebrow-dot"></span>Live operations overview</div>
+    <h1>Good morning, {{ request.user.get_username }}</h1>
+    <p>{{ period_label }} · {{ start }} to {{ end }} <span class="heading-note">Delivery value is tracked separately from profit.</span></p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'reports' %}"><i class="bi bi-bar-chart-line me-2"></i>Open reports</a>
+</div>
+
+<form class="filter-bar mb-4" method="get">
+  <div class="filter-label"><i class="bi bi-calendar3"></i><span>Reporting period</span></div>
+  <select class="form-select" name="period" aria-label="Reporting period">
+    <option value="today">Today</option><option value="yesterday">Yesterday</option><option value="week">This week</option><option value="month" selected>This month</option><option value="previous_month">Previous month</option><option value="custom">Custom range</option>
+  </select>
+  <input class="form-control" type="date" name="start" value="{{ start|date:'Y-m-d' }}" aria-label="Start date">
+  <span class="filter-to">to</span>
+  <input class="form-control" type="date" name="end" value="{{ end|date:'Y-m-d' }}" aria-label="End date">
+  <button class="btn btn-primary" type="submit">Apply</button>
+</form>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-2"><div class="metric-card"><span>Registered fleet</span><strong>{{ data.fleet.total }}</strong><span class="metric-icon"><i class="bi bi-car-front-fill"></i></span></div></div>
+  <div class="col-6 col-xl-2"><div class="metric-card"><span>Active vehicles</span><strong>{{ data.fleet.active }}</strong><span class="metric-icon"><i class="bi bi-check2-circle"></i></span></div></div>
+  <div class="col-6 col-xl-2"><div class="metric-card"><span>Fleet kilometres</span><strong>{{ data.mileage.total|floatformat:0 }}</strong><span class="metric-icon"><i class="bi bi-speedometer2"></i></span></div></div>
+  <div class="col-6 col-xl-2"><div class="metric-card"><span>Fuel spend</span><strong>KSh {{ data.fuel.spend|floatformat:0 }}</strong><span class="metric-icon"><i class="bi bi-fuel-pump-fill"></i></span></div></div>
+  <div class="col-6 col-xl-2"><div class="metric-card"><span>Deliveries</span><strong>{{ data.deliveries.count }}</strong><span class="metric-icon"><i class="bi bi-box-seam-fill"></i></span></div></div>
+  <div class="col-6 col-xl-2"><div class="metric-card"><span>Maintenance spend</span><strong>KSh {{ data.maintenance.spend|floatformat:0 }}</strong><span class="metric-icon"><i class="bi bi-tools"></i></span></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <section class="card h-100">
+      <div class="card-header section-header"><div><div class="section-kicker">Needs attention</div><h2 class="mb-0">Management insights</h2></div><a class="section-action" href="{% url 'upcoming' %}">View all <i class="bi bi-arrow-up-right"></i></a></div>
+      <div class="card-body alert-list">
+        {% for alert in alerts %}<div class="insight alert-{{ alert.level }}"><span class="insight-icon"><i class="bi {% if alert.level == 'danger' %}bi-exclamation-octagon{% elif alert.level == 'warning' %}bi-exclamation-triangle{% else %}bi-info-circle{% endif %}"></i></span><div><strong>{{ alert.title }}</strong><p>{{ alert.message }}</p></div></div>{% empty %}<div class="empty-state"><span><i class="bi bi-check2-circle"></i></span><strong>Everything looks in order</strong><p>No rule-based alerts for this period.</p></div>{% endfor %}
+      </div>
+    </section>
+  </div>
+  <div class="col-xl-4">
+    <section class="card h-100">
+      <div class="card-header section-header"><div><div class="section-kicker">At a glance</div><h2 class="mb-0">Period summary</h2></div><span class="header-status"><i class="bi bi-activity"></i> Live</span></div>
+      <div class="card-body summary-list">
+        <div><span>Fuel litres purchased</span><strong>{{ data.fuel.litres|floatformat:2 }}</strong></div>
+        <div><span>Average fuel price</span><strong>KSh {{ data.fuel.average_price|floatformat:2 }}</strong></div>
+        <div><span>Cost per kilometre</span><strong>{% if data.fuel.cost_per_km %}KSh {{ data.fuel.cost_per_km|floatformat:2 }}{% else %}—{% endif %}</strong></div>
+        <div><span>Delivery value</span><strong>KSh {{ data.deliveries.value|floatformat:2 }}</strong></div>
+        <div><span>Returns rate</span><strong>{{ data.deliveries.return_rate }}%</strong></div>
+        <div><span>Incomplete mileage</span><strong class="{% if data.fleet.incomplete_mileage %}value-warning{% endif %}">{{ data.fleet.incomplete_mileage }}</strong></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="row g-4 mt-1">
+  <div class="col-xl-7">
+    <section class="card h-100"><div class="card-header section-header"><div><div class="section-kicker">Utilisation</div><h2 class="mb-0">Mileage by vehicle</h2></div><a class="section-action" href="{% url 'mileage:list' %}">Open mileage <i class="bi bi-arrow-up-right"></i></a></div><div class="table-responsive"><table class="table table-hover"><thead><tr><th>Vehicle</th><th class="text-end">Kilometres</th></tr></thead><tbody>{% for item in data.mileage.by_vehicle %}<tr><td><span class="vehicle-pill"><i class="bi bi-truck"></i>{{ item.vehicle }}</span></td><td class="text-end fw-semibold">{{ item.total }} km</td></tr>{% empty %}<tr><td colspan="2"><div class="empty-table">No complete morning/evening mileage pairs for this period.</div></td></tr>{% endfor %}</tbody></table></div></section>
+  </div>
+  <div class="col-xl-5">
+    <section class="card h-100"><div class="card-header section-header"><div><div class="section-kicker">Fuel analytics</div><h2 class="mb-0">Efficiency & cost</h2></div><a class="section-action" href="{% url 'reports' %}?report=fuel_efficiency">Full report <i class="bi bi-arrow-up-right"></i></a></div><div class="table-responsive"><table class="table table-hover"><thead><tr><th>Vehicle</th><th>Km/L</th><th class="text-end">Cost/km</th></tr></thead><tbody>{% for item in data.fuel.efficiency %}<tr><td><span class="vehicle-pill"><i class="bi bi-fuel-pump"></i>{{ item.vehicle }}</span></td><td>{% if item.km_per_litre %}{{ item.km_per_litre|floatformat:2 }}{% else %}—{% endif %}</td><td class="text-end">{% if item.cost_per_km %}KSh {{ item.cost_per_km|floatformat:2 }}{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="3"><div class="empty-table">No complete fuel and mileage data.</div></td></tr>{% endfor %}</tbody></table></div></section>
+  </div>
+</div>
+
+<section class="card mt-4"><div class="card-header section-header"><div><div class="section-kicker">Trendline</div><h2 class="mb-0">Daily operational activity</h2></div><span class="text-muted small">Selected period</span></div><div class="card-body chart-body"><canvas id="operationsTrend" height="90" aria-label="Daily mileage, fuel, delivery value and maintenance trend"></canvas></div></section>
+{{ chart_data|json_script:"dashboard-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  const trend = JSON.parse(document.getElementById('dashboard-data').textContent);
+  new Chart(document.getElementById('operationsTrend'), {
+    type: 'line',
+    data: { labels: trend.map(item => item.date), datasets: [
+      {label: 'Kilometres', data: trend.map(item => item.mileage), borderColor: '#19a999', backgroundColor: 'rgba(25,169,153,.08)', fill: true, tension: .35, yAxisID: 'km'},
+      {label: 'Fuel spend (KSh)', data: trend.map(item => item.fuel), borderColor: '#3274c7', tension: .35, yAxisID: 'money'},
+      {label: 'Delivery value (KSh)', data: trend.map(item => item.delivery_value), borderColor: '#c58b31', tension: .35, yAxisID: 'money'},
+      {label: 'Maintenance (KSh)', data: trend.map(item => item.maintenance), borderColor: '#c6535a', tension: .35, yAxisID: 'money'}
+    ]},
+    options: {responsive: true, interaction: {mode: 'index', intersect: false}, plugins: {legend: {position: 'bottom', labels: {usePointStyle: true, padding: 18, boxWidth: 7}}}, scales: {x: {grid: {display: false}}, km: {type: 'linear', position: 'left', grid: {color: '#edf0f4'}}, money: {type: 'linear', position: 'right', grid: {drawOnChartArea: false}}}}
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} | Fleet Operations{% endblock %}
+{% block content %}
+<div class="form-page">
+  <div class="form-page-heading"><a class="back-link" href="javascript:history.back()"><i class="bi bi-arrow-left"></i> Back</a><div class="form-badge"><i class="bi bi-shield-check"></i> Compliance</div></div>
+  <div class="form-card card">
+    <div class="form-card-intro"><div class="form-icon"><i class="bi bi-shield-check"></i></div><div><h1>{{ title }}</h1><p>Keep vehicle and driver documentation current and easy to verify.</p></div></div>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}{{ form.non_field_errors }}
+      <div class="form-grid">{% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required-mark">*</span>{% endif %}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}</div>{% endfor %}</div>
+      <div class="form-actions"><a class="btn btn-outline-secondary" href="javascript:history.back()">Cancel</a><button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-2"></i>Save document</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

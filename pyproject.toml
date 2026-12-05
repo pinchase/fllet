@@ -1,0 +1,12 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 140
+exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+line-ending = "auto"

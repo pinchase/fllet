@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="form-page">
+  <div class="form-page-heading"><a class="back-link" href="javascript:history.back()"><i class="bi bi-arrow-left"></i> Back</a><div class="form-badge"><i class="bi bi-pencil-square"></i> Data entry</div></div>
+  <div class="form-card card">
+    <div class="form-card-intro"><div class="form-icon"><i class="bi bi-pencil-square"></i></div><div><h1>{{ title }}</h1><p>Enter accurate information below. Required fields are marked by the form.</p></div></div>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="form-grid">
+        {% for field in form %}<div class="form-field {% if field.field.widget.input_type == 'textarea' %}form-field-wide{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required-mark">*</span>{% endif %}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}</div>{% endfor %}
+      </div>
+      <div class="form-actions"><a class="btn btn-outline-secondary" href="javascript:history.back()">Cancel</a><button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-2"></i>Save record</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

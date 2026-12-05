@@ -1,0 +1,3 @@
+# pack-refs with: peeled fully-peeled sorted 
+899f9e4302c1fbea078396e9a3d31dda88ad309b refs/heads/master
+80764b84c5997b1bcb77662554f20d1f339c19df refs/tags/v0.1
