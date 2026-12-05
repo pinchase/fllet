@@ -71,10 +71,10 @@
   new Chart(document.getElementById('operationsTrend'), {
     type: 'line',
     data: { labels: trend.map(item => item.date), datasets: [
-      {label: 'Kilometres', data: trend.map(item => item.mileage), borderColor: '#19a999', backgroundColor: 'rgba(25,169,153,.08)', fill: true, tension: .35, yAxisID: 'km'},
-      {label: 'Fuel spend (KSh)', data: trend.map(item => item.fuel), borderColor: '#3274c7', tension: .35, yAxisID: 'money'},
-      {label: 'Delivery value (KSh)', data: trend.map(item => item.delivery_value), borderColor: '#c58b31', tension: .35, yAxisID: 'money'},
-      {label: 'Maintenance (KSh)', data: trend.map(item => item.maintenance), borderColor: '#c6535a', tension: .35, yAxisID: 'money'}
+      {label: 'Kilometres', data: trend.map(item => item.mileage), borderColor: '#16803c', backgroundColor: 'rgba(22,128,60,.08)', fill: true, tension: .35, yAxisID: 'km'},
+      {label: 'Fuel spend (KSh)', data: trend.map(item => item.fuel), borderColor: '#111711', tension: .35, yAxisID: 'money'},
+      {label: 'Delivery value (KSh)', data: trend.map(item => item.delivery_value), borderColor: '#55a96b', tension: .35, yAxisID: 'money'},
+      {label: 'Maintenance (KSh)', data: trend.map(item => item.maintenance), borderColor: '#245c31', tension: .35, yAxisID: 'money'}
     ]},
     options: {responsive: true, interaction: {mode: 'index', intersect: false}, plugins: {legend: {position: 'bottom', labels: {usePointStyle: true, padding: 18, boxWidth: 7}}}, scales: {x: {grid: {display: false}}, km: {type: 'linear', position: 'left', grid: {color: '#edf0f4'}}, money: {type: 'linear', position: 'right', grid: {drawOnChartArea: false}}}}
   });

@@ -31,7 +31,8 @@ Users still require a Django login. New screens never grant access to anonymous 
 
 ## Main routes
 
-- `/` dashboard
+- `/` public FleetOps homepage
+- `/dashboard/` administrator dashboard
 - `/vehicles/` vehicle register
 - `/vehicles/schedules/` service schedules
 - `/vehicles/compliance/` compliance documents

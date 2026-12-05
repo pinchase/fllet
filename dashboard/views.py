@@ -8,6 +8,10 @@ from vehicles.services import generate_due_alerts, upcoming_items
 from fleetops.permissions import ADMIN_GROUPS, role_required
 
 
+def home(request):
+    return render(request, "home.html")
+
+
 @login_required
 @role_required(ADMIN_GROUPS)
 def dashboard(request):
