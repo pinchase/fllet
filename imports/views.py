@@ -8,7 +8,7 @@ from fleetops.permissions import ADMIN_GROUPS, EDIT_GROUPS, role_required
 
 from .forms import ImportUploadForm
 from .models import ImportBatch
-from .services import REQUIRED_HEADERS, validate_and_import
+from .services import REQUIRED_HEADERS, TEMPLATE_HEADERS, validate_and_import
 
 
 @login_required
@@ -47,7 +47,7 @@ def import_history(request):
 @login_required
 @role_required(EDIT_GROUPS)
 def template_download(request, import_type):
-    headers = REQUIRED_HEADERS.get(import_type)
+    headers = TEMPLATE_HEADERS.get(import_type, REQUIRED_HEADERS.get(import_type))
     if not headers:
         return HttpResponse("Unknown template", status=404)
     response = HttpResponse(",".join(sorted(headers)) + "\n", content_type="text/csv")
