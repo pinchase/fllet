@@ -2,7 +2,7 @@ from django import forms
 
 
 class ImportUploadForm(forms.Form):
-    import_type = forms.ChoiceField(choices=[("vehicles", "Vehicles"), ("personnel", "Personnel"), ("fuel", "Fuel transactions"), ("deliveries", "Delivery records"), ("mileage", "Van usage / mileage trips"), ("dispatch", "Dispatch invoices")])
+    import_type = forms.ChoiceField(choices=[("vehicles", "Vehicles"), ("personnel", "Personnel"), ("fuel", "Fuel transactions"), ("deliveries", "Delivery records"), ("mileage", "Van usage / mileage trips"), ("dispatch", "Dispatch invoices"), ("maintenance", "Maintenance / workshop / refueling")])
     uploaded_file = forms.FileField()
 
     def clean_uploaded_file(self):

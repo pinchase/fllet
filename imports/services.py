@@ -6,10 +6,12 @@ from io import TextIOWrapper
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 from deliveries.models import DeliveryRecord
 from deliveries.models import DispatchInvoice
 from fuel.models import FuelTransaction
 from mileage.models import MileageRecord
+from maintenance.models import MaintenanceRecord
 from personnel.models import StaffMember
 from vehicles.models import Vehicle
 
@@ -23,6 +25,15 @@ REQUIRED_HEADERS = {
     # evening mileage records. Time and driver columns are optional.
     "mileage": {"recording_date", "registration_number", "opening_odometer", "closing_odometer"},
     "dispatch": {"invoice_number", "invoice_date", "invoice_time", "invoice_value", "customer", "registration_number", "region", "route", "approved_by", "recorded_by"},
+    "maintenance": {"registration_number", "service_type", "service_date", "provider", "driver_1", "odometer_reading"},
+}
+
+TEMPLATE_HEADERS = {
+    "maintenance": REQUIRED_HEADERS["maintenance"] | {
+        "parked_date", "previous_service_date", "previous_odometer", "driver_2",
+        "description", "fuel_quantity_litres", "amount_paid", "chassis_number",
+        "distance_since_previous", "days_down",
+    },
 }
 
 HEADER_ALIASES = {
@@ -42,11 +53,23 @@ HEADER_ALIASES = {
     "date_delivered": "delivery_date", "time_delivered": "delivery_time",
     "delivery_status": "status", "approved": "approved_by",
     "recorded_by_name": "recorded_by", "updated_by": "updated_by",
+    "type_of_service": "service_type", "description_of_work_done": "description",
+    "date_parked": "parked_date", "date_parked_awaiting_service": "parked_date",
+    "date_serviced": "service_date", "date_serviced_refueled": "service_date",
+    "date_serviced_refuelled": "service_date", "date_last_serviced": "previous_service_date",
+    "service_provider": "provider", "service_provider_fuel_station": "provider",
+    "odometer_at_service": "odometer_reading", "odometer_at_refueling": "odometer_reading",
+    "odometer_at_service_refueling": "odometer_reading", "odometer_at_previous": "previous_odometer",
+    "odometer_at_previous_service": "previous_odometer", "amount_in_litres": "fuel_quantity_litres",
+    "litres": "fuel_quantity_litres", "amount_in_ksh": "amount_paid",
+    "km_since_previous": "distance_since_previous",
+    "chassis_no": "chassis_number", "chassis": "chassis_number",
 }
 
 
 def _header(value):
-    key = re.sub(r"[^a-z0-9]+", "_", str(value or "").strip().lower()).strip("_")
+    value = re.sub(r"\([^)]*\)", "", str(value or ""))
+    key = re.sub(r"[^a-z0-9]+", "_", value.strip().lower()).strip("_")
     return HEADER_ALIASES.get(key, key)
 
 
@@ -127,7 +150,10 @@ def _choice_value(value, choices, field_name):
 
 
 def _number(value):
-    return Decimal(str(value).replace(",", "").strip())
+    text = "" if value is None else str(value).replace(",", "").strip()
+    if not text:
+        raise ValueError("A numeric value is required.")
+    return Decimal(text)
 
 
 def _integer(value):
@@ -192,6 +218,88 @@ def validate_and_import(uploaded_file, import_type, user):
                 )
                 invoice.full_clean()
                 valid_rows.append(invoice)
+            elif import_type == "maintenance":
+                vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
+                service_type = _choice_value(
+                    row["service_type"],
+                    [("Mechanical Repair", "Mechanical Repair"), ("Refueling", "Refueling"), ("Oil Change", "Oil Change"), ("Other", "Other")],
+                    "Type of service",
+                )
+                service_date = parse_date(row["service_date"])
+                if service_date > timezone.localdate():
+                    raise ValueError("Service date cannot be in the future.")
+                parked_date = parse_date(row["parked_date"]) if row.get("parked_date") not in (None, "") else None
+                previous_service_date = parse_date(row["previous_service_date"]) if row.get("previous_service_date") not in (None, "") else None
+                if parked_date and parked_date > service_date:
+                    raise ValueError("Parked date cannot be after the service date.")
+                if previous_service_date and previous_service_date > service_date:
+                    raise ValueError("Previous service date cannot be after this service date.")
+                driver1 = StaffMember.objects.get(full_name__iexact=_required_text(row, "driver_1"))
+                provider = _required_text(row, "provider")
+                driver2_name = str(row.get("driver_2") or "").strip()
+                if driver2_name:
+                    driver2 = StaffMember.objects.get(full_name__iexact=driver2_name)
+                    if driver2.pk == driver1.pk:
+                        raise ValueError("Driver 2 cannot be the same as Driver 1.")
+                odometer = _integer(row["odometer_reading"])
+                if odometer < 0:
+                    raise ValueError("Odometer reading cannot be negative.")
+                description = str(row.get("description") or "").strip()
+                chassis_number = str(row.get("chassis_number") or "").strip()
+                if service_type == "Refueling":
+                    if row.get("fuel_quantity_litres") in (None, ""):
+                        raise ValueError("Refueling rows require fuel_quantity_litres.")
+                    if row.get("amount_paid") in (None, ""):
+                        raise ValueError("Refueling rows require amount_paid.")
+                    litres = _number(row.get("fuel_quantity_litres"))
+                    amount = _number(row.get("amount_paid"))
+                    if litres <= 0 or amount <= 0:
+                        raise ValueError("Refueling litres and amount paid must both be greater than zero.")
+                    fuel = FuelTransaction(
+                        refuelling_date=service_date,
+                        vehicle=vehicle,
+                        fuel_quantity_litres=litres,
+                        amount_paid=amount,
+                        odometer_reading=odometer,
+                        actual_operator=driver1,
+                        recorded_by=user,
+                        remarks="; ".join(part for part in (
+                            f"Fuel station: {provider}",
+                            f"Chassis: {chassis_number}" if chassis_number else "",
+                            f"Driver 2: {driver2_name}" if driver2_name else "",
+                            description,
+                        ) if part),
+                    )
+                    fuel.full_clean()
+                    valid_rows.append(fuel)
+                else:
+                    previous_odometer = _integer(row["previous_odometer"]) if row.get("previous_odometer") not in (None, "") else None
+                    details = [f"Service type: {service_type}"]
+                    if chassis_number:
+                        details.append(f"Chassis: {chassis_number}")
+                    if previous_service_date:
+                        details.append(f"Previous service date: {previous_service_date.isoformat()}")
+                    if driver1:
+                        details.append(f"Driver 1: {driver1.full_name}")
+                    if driver2_name:
+                        details.append(f"Driver 2: {driver2_name}")
+                    if row.get("distance_since_previous") not in (None, ""):
+                        details.append(f"Km since previous: {row['distance_since_previous']}")
+                    if row.get("days_down") not in (None, ""):
+                        details.append(f"Days down: {row['days_down']}")
+                    maintenance = MaintenanceRecord(
+                        vehicle=vehicle,
+                        date_sent_to_garage=parked_date or service_date,
+                        date_returned=service_date,
+                        mileage_before_repair=previous_odometer,
+                        mileage_after_repair=odometer,
+                        nature_of_repair=f"{service_type}: {description}" if description else service_type,
+                        garage_service_provider=provider,
+                        recorded_by=user,
+                        remarks="; ".join(details),
+                    )
+                    maintenance.full_clean()
+                    valid_rows.append(maintenance)
             else:
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
                 recording_date = parse_date(row["recording_date"])
