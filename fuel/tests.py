@@ -45,7 +45,7 @@ class FuelTests(TestCase):
         self.assertTrue(results[2]["is_anomalous"])
 
     def test_efficiency_calculations_handle_zero_distance_and_driver(self):
-        driver = StaffMember.objects.create(full_name="Driver One", operational_role=StaffMember.Role.DRIVER)
+        driver = StaffMember.objects.create(full_name="Driver One", operational_role=StaffMember.Role.VAN_SALES)
         vehicle = Vehicle.objects.create(registration_number="KCC 205C", vehicle_type=Vehicle.VehicleType.VAN, work_type=Vehicle.WorkType.DELIVERY)
         MileageRecord.objects.create(vehicle=vehicle, recording_date="2026-01-01", session="morning", odometer_reading=100, actual_operator=driver)
         MileageRecord.objects.create(vehicle=vehicle, recording_date="2026-01-01", session="evening", odometer_reading=100, actual_operator=driver)

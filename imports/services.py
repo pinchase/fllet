@@ -7,6 +7,7 @@ from io import TextIOWrapper
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from deliveries.models import DeliveryRecord
+from deliveries.models import DispatchInvoice
 from fuel.models import FuelTransaction
 from mileage.models import MileageRecord
 from personnel.models import StaffMember
@@ -21,6 +22,7 @@ REQUIRED_HEADERS = {
     # One row is one completed van trip; the importer creates its morning and
     # evening mileage records. Time and driver columns are optional.
     "mileage": {"recording_date", "registration_number", "opening_odometer", "closing_odometer"},
+    "dispatch": {"invoice_number", "invoice_date", "invoice_time", "invoice_value", "customer", "registration_number", "region", "route", "approved_by", "recorded_by"},
 }
 
 HEADER_ALIASES = {
@@ -33,6 +35,13 @@ HEADER_ALIASES = {
     "closing_odo": "closing_odometer", "closing_reading": "closing_odometer",
     "open_time": "opening_time", "close_time": "closing_time",
     "driver1": "driver_1", "driver_2_name": "driver_2", "driver2": "driver_2",
+    "invoice_no": "invoice_number", "invoice_number_": "invoice_number",
+    "customer_name": "customer",
+    "invoice_generated_date": "invoice_date", "invoice_generated_time": "invoice_time",
+    "invoice_amount": "invoice_value", "vehicle_assigned": "registration_number",
+    "date_delivered": "delivery_date", "time_delivered": "delivery_time",
+    "delivery_status": "status", "approved": "approved_by",
+    "recorded_by_name": "recorded_by", "updated_by": "updated_by",
 }
 
 
@@ -109,6 +118,25 @@ def _required_text(row, key):
     return str(value).strip()
 
 
+def _choice_value(value, choices, field_name):
+    text = str(value or "").strip()
+    for code, label in choices:
+        if text.casefold() in (str(code).casefold(), str(label).casefold()):
+            return code
+    raise ValueError(f"{field_name} must be one of: {', '.join(label for _, label in choices)}.")
+
+
+def _number(value):
+    return Decimal(str(value).replace(",", "").strip())
+
+
+def _integer(value):
+    number = _number(value)
+    if number != number.to_integral_value():
+        raise ValueError(f"'{value}' must be a whole number.")
+    return int(number)
+
+
 def validate_and_import(uploaded_file, import_type, user):
     if import_type not in REQUIRED_HEADERS:
         return 0, 0, [f"Unsupported import type: {import_type}"]
@@ -125,30 +153,50 @@ def validate_and_import(uploaded_file, import_type, user):
     for index, row in enumerate(rows, start=2):
         try:
             if import_type == "vehicles":
-                vehicle = Vehicle(registration_number=_required_text(row, "registration_number"), vehicle_type=row["vehicle_type"], work_type=row["work_type"], remarks=row.get("remarks", "") or "")
+                vehicle = Vehicle(registration_number=_required_text(row, "registration_number"), vehicle_type=_choice_value(row["vehicle_type"], Vehicle.VehicleType.choices, "Vehicle type"), work_type=_choice_value(row["work_type"], Vehicle.WorkType.choices, "Work type"), remarks=row.get("remarks", "") or "")
                 vehicle.full_clean()
                 if Vehicle.objects.filter(registration_number=vehicle.registration_number).exists():
                     raise ValueError("registration number already exists")
                 valid_rows.append(vehicle)
             elif import_type == "personnel":
-                staff = StaffMember(full_name=_required_text(row, "full_name"), staff_identifier=row.get("staff_identifier") or None, operational_role=row["operational_role"], contact_information=row.get("contact_information", "") or "")
+                staff = StaffMember(full_name=_required_text(row, "full_name"), staff_identifier=row.get("staff_identifier") or None, operational_role=_choice_value(row["operational_role"], StaffMember.Role.choices, "Operational role"), contact_information=row.get("contact_information", "") or "")
                 staff.full_clean()
                 valid_rows.append(staff)
             elif import_type == "fuel":
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
-                transaction_record = FuelTransaction(refuelling_date=parse_date(row["refuelling_date"]), vehicle=vehicle, fuel_quantity_litres=Decimal(str(row["fuel_quantity_litres"])), amount_paid=Decimal(str(row["amount_paid"])), odometer_reading=int(row["odometer_reading"]) if row.get("odometer_reading") not in (None, "") else None, recorded_by=user)
+                transaction_record = FuelTransaction(refuelling_date=parse_date(row["refuelling_date"]), vehicle=vehicle, fuel_quantity_litres=_number(row["fuel_quantity_litres"]), amount_paid=_number(row["amount_paid"]), odometer_reading=_integer(row["odometer_reading"]) if row.get("odometer_reading") not in (None, "") else None, recorded_by=user)
                 transaction_record.full_clean()
                 valid_rows.append(transaction_record)
             elif import_type == "deliveries":
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
-                record = DeliveryRecord(delivery_date=parse_date(row["delivery_date"]), vehicle=vehicle, number_of_deliveries=int(row["number_of_deliveries"]), number_of_returns=int(row["number_of_returns"]), total_quantity_delivered=Decimal(str(row["total_quantity_delivered"])), total_delivery_value=Decimal(str(row["total_delivery_value"])), shops_delivered=row.get("shops_delivered", "") or "", recorded_by=user)
+                record = DeliveryRecord(delivery_date=parse_date(row["delivery_date"]), vehicle=vehicle, number_of_deliveries=_integer(row["number_of_deliveries"]), number_of_returns=_integer(row["number_of_returns"]), total_quantity_delivered=_number(row["total_quantity_delivered"]), total_delivery_value=_number(row["total_delivery_value"]), shops_delivered=row.get("shops_delivered", "") or "", recorded_by=user)
                 record.full_clean()
                 valid_rows.append(record)
+            elif import_type == "dispatch":
+                vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
+                status = _choice_value(row.get("status") or "Pending", DispatchInvoice.Status.choices, "Status")
+                delivery_date = parse_date(row["delivery_date"]) if row.get("delivery_date") not in (None, "") else None
+                delivery_time = _parse_time(row.get("delivery_time"))
+                invoice = DispatchInvoice(
+                    invoice_number=_required_text(row, "invoice_number"),
+                    invoice_date=parse_date(row["invoice_date"]),
+                    invoice_time=_parse_time(row["invoice_time"]),
+                    invoice_value=_number(row["invoice_value"]),
+                    customer=_required_text(row, "customer"), vehicle=vehicle,
+                    region=_required_text(row, "region"), route=_required_text(row, "route"),
+                    location=row.get("location", "") or "", status=status,
+                    delivery_date=delivery_date, delivery_time=delivery_time,
+                    approved_by=_required_text(row, "approved_by"),
+                    recorded_by_name=_required_text(row, "recorded_by"),
+                    updated_by_name=row.get("updated_by", "") or "",
+                )
+                invoice.full_clean()
+                valid_rows.append(invoice)
             else:
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
                 recording_date = parse_date(row["recording_date"])
-                opening = int(row["opening_odometer"])
-                closing = int(row["closing_odometer"])
+                opening = _integer(row["opening_odometer"])
+                closing = _integer(row["closing_odometer"])
                 if opening < 0 or closing < opening:
                     raise ValueError("Closing odometer must be greater than or equal to the non-negative opening odometer.")
                 opening_time = _parse_time(row.get("opening_time"))

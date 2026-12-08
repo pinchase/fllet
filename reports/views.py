@@ -18,8 +18,10 @@ def report_view(request):
         kind = "mileage"
     start = end = None
     try:
-        if request.GET.get("start"): start = date.fromisoformat(request.GET["start"])
-        if request.GET.get("end"): end = date.fromisoformat(request.GET["end"])
+        if request.GET.get("start"):
+            start = date.fromisoformat(request.GET["start"])
+        if request.GET.get("end"):
+            end = date.fromisoformat(request.GET["end"])
     except ValueError:
         start = end = None
     vehicle_id = request.GET.get("vehicle") or None
@@ -27,4 +29,19 @@ def report_view(request):
     rows = report_rows(kind, start, end, vehicle_id, driver_id)
     if request.GET.get("export") in {"csv", "xlsx"}:
         return export_response(kind, rows, request.GET["export"] == "xlsx")
-    return render(request, "reports/index.html", {"reports": REPORTS, "selected": kind, "headers": REPORTS[kind][1], "rows": rows, "vehicles": Vehicle.objects.all(), "drivers": StaffMember.objects.filter(employment_status=StaffMember.EmploymentStatus.ACTIVE), "start": request.GET.get("start", ""), "end": request.GET.get("end", ""), "vehicle_id": vehicle_id or "", "driver_id": driver_id or ""})
+    return render(
+        request,
+        "reports/index.html",
+        {
+            "reports": REPORTS,
+            "selected": kind,
+            "headers": REPORTS[kind][1],
+            "rows": rows,
+            "vehicles": Vehicle.objects.all(),
+            "drivers": StaffMember.objects.filter(employment_status=StaffMember.EmploymentStatus.ACTIVE),
+            "start": request.GET.get("start", ""),
+            "end": request.GET.get("end", ""),
+            "vehicle_id": vehicle_id or "",
+            "driver_id": driver_id or "",
+        },
+    )

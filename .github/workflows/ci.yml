@@ -31,6 +31,9 @@ jobs:
       - name: Check Django configuration
         run: python manage.py check
 
+      - name: Collect static assets
+        run: python manage.py collectstatic --noinput
+
       - name: Run tests
         run: python manage.py test
 

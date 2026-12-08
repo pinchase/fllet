@@ -8,7 +8,7 @@ from audit.models import OperationalAlert, SystemConfiguration
 from fuel.models import FuelTransaction
 from mileage.models import MileageRecord
 
-from .models import ComplianceDocument, ServiceSchedule, Vehicle
+from .models import ComplianceDocument, ServiceSchedule
 
 
 def latest_vehicle_odometer(vehicle, as_of=None):

@@ -13,7 +13,7 @@ from .services import generate_due_alerts, upcoming_items
 
 class VehicleTests(TestCase):
     def test_inactive_driver_cannot_be_primary_assignment(self):
-        staff = StaffMember.objects.create(full_name="Inactive Driver", operational_role=StaffMember.Role.DRIVER, employment_status=StaffMember.EmploymentStatus.INACTIVE)
+        staff = StaffMember.objects.create(full_name="Inactive Driver", operational_role=StaffMember.Role.VAN_SALES, employment_status=StaffMember.EmploymentStatus.INACTIVE)
         vehicle = Vehicle(registration_number="KAA 001A", vehicle_type=Vehicle.VehicleType.VAN, work_type=Vehicle.WorkType.DELIVERY, assigned_driver=staff)
         with self.assertRaises(ValidationError):
             vehicle.full_clean()

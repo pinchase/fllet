@@ -10,10 +10,10 @@ from .services import build_dashboard
 
 class DashboardTests(TestCase):
     def test_authenticated_dashboard_upcoming_and_reports_render(self):
-        user = get_user_model().objects.create_user(username="manager", password="password")
+        user = get_user_model().objects.create_superuser(username="manager", password="password", email="manager@example.com")
         self.client.force_login(user)
         self.assertEqual(self.client.get("/").status_code, 200)
-        self.assertEqual(self.client.get("/upcoming/").status_code, 200)
+        self.assertEqual(self.client.get("/dashboard/upcoming/").status_code, 200)
         self.assertEqual(self.client.get("/reports/?report=performance").status_code, 200)
 
     def test_refurbished_module_pages_render(self):

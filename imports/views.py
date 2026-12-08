@@ -28,7 +28,10 @@ def import_view(request):
         batch.save(update_fields=["total_rows", "imported_rows", "errors", "status"])
         record_change(user=request.user, action="import", instance=batch, reason=f"{imported}/{total} rows imported")
         if errors:
-            messages.error(request, f"Import rejected: {len(errors)} validation error(s). No rows were imported.")
+            details = " ".join(errors[:5])
+            if len(errors) > 5:
+                details += f" Plus {len(errors) - 5} more error(s)."
+            messages.error(request, f"Import rejected: {len(errors)} validation error(s). No rows were imported. {details}")
         else:
             messages.success(request, f"Imported {imported} row(s) successfully.")
         return redirect("imports:upload")
