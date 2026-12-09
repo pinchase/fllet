@@ -163,7 +163,7 @@ def _integer(value):
     return int(number)
 
 
-def validate_and_import(uploaded_file, import_type, user):
+def validate_and_import(uploaded_file, import_type, user, *, commit=True):
     if import_type not in REQUIRED_HEADERS:
         return 0, 0, [f"Unsupported import type: {import_type}"]
     rows = rows_from_upload(uploaded_file)
@@ -175,7 +175,9 @@ def validate_and_import(uploaded_file, import_type, user):
         return len(rows), 0, [f"Missing required columns: {', '.join(sorted(missing))}"]
 
     valid_rows = []
+    valid_source_rows = 0
     mileage_keys = set()
+    file_unique_keys = set()
     for index, row in enumerate(rows, start=2):
         try:
             if import_type == "vehicles":
@@ -183,10 +185,19 @@ def validate_and_import(uploaded_file, import_type, user):
                 vehicle.full_clean()
                 if Vehicle.objects.filter(registration_number=vehicle.registration_number).exists():
                     raise ValueError("registration number already exists")
+                unique_key = ("vehicle", vehicle.registration_number.casefold())
+                if unique_key in file_unique_keys:
+                    raise ValueError("registration number is repeated in this file")
+                file_unique_keys.add(unique_key)
                 valid_rows.append(vehicle)
             elif import_type == "personnel":
                 staff = StaffMember(full_name=_required_text(row, "full_name"), staff_identifier=row.get("staff_identifier") or None, operational_role=_choice_value(row["operational_role"], StaffMember.Role.choices, "Operational role"), contact_information=row.get("contact_information", "") or "")
                 staff.full_clean()
+                if staff.staff_identifier:
+                    unique_key = ("staff_identifier", staff.staff_identifier.casefold())
+                    if unique_key in file_unique_keys:
+                        raise ValueError("staff identifier is repeated in this file")
+                    file_unique_keys.add(unique_key)
                 valid_rows.append(staff)
             elif import_type == "fuel":
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
@@ -197,6 +208,10 @@ def validate_and_import(uploaded_file, import_type, user):
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
                 record = DeliveryRecord(delivery_date=parse_date(row["delivery_date"]), vehicle=vehicle, number_of_deliveries=_integer(row["number_of_deliveries"]), number_of_returns=_integer(row["number_of_returns"]), total_quantity_delivered=_number(row["total_quantity_delivered"]), total_delivery_value=_number(row["total_delivery_value"]), shops_delivered=row.get("shops_delivered", "") or "", recorded_by=user)
                 record.full_clean()
+                unique_key = ("delivery", vehicle.pk, record.delivery_date)
+                if unique_key in file_unique_keys:
+                    raise ValueError("a delivery record for this vehicle and date is repeated in this file")
+                file_unique_keys.add(unique_key)
                 valid_rows.append(record)
             elif import_type == "dispatch":
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
@@ -217,6 +232,10 @@ def validate_and_import(uploaded_file, import_type, user):
                     updated_by_name=row.get("updated_by", "") or "",
                 )
                 invoice.full_clean()
+                unique_key = ("invoice", invoice.invoice_number.casefold())
+                if unique_key in file_unique_keys:
+                    raise ValueError("invoice number is repeated in this file")
+                file_unique_keys.add(unique_key)
                 valid_rows.append(invoice)
             elif import_type == "maintenance":
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
@@ -328,10 +347,13 @@ def validate_and_import(uploaded_file, import_type, user):
                     record = MileageRecord(vehicle=vehicle, recording_date=recording_date, session=session, odometer_reading=reading, movement_time=movement_time, actual_operator=operator, recorded_by=user, remarks=note)
                     record.full_clean()
                     valid_rows.append(record)
+            valid_source_rows += 1
         except (ValueError, TypeError, InvalidOperation, KeyError, ValidationError, Vehicle.DoesNotExist, StaffMember.DoesNotExist) as exc:
             errors.append(f"Row {index}: {exc}")
     if errors:
-        return len(rows), 0, errors
+        return len(rows), 0 if commit else valid_source_rows, errors
+    if not commit:
+        return len(rows), valid_source_rows, []
     try:
         with transaction.atomic():
             for item in valid_rows:
