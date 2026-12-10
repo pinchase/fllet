@@ -27,6 +27,7 @@ class Vehicle(models.Model):
         MAINTENANCE = "maintenance", "Under maintenance"
 
     registration_number = models.CharField(max_length=32, unique=True)
+    chassis_number = models.CharField(max_length=64, unique=True, null=True, blank=True)
     vehicle_type = models.CharField(max_length=16, choices=VehicleType.choices)
     work_type = models.CharField(max_length=16, choices=WorkType.choices)
     assigned_driver = models.ForeignKey(StaffMember, null=True, blank=True, on_delete=models.PROTECT, related_name="assigned_vehicles")

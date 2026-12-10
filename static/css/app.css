@@ -146,6 +146,28 @@ form label, .form-label { color: #526277; font-size: .75rem; font-weight: 700; m
 .form-field label { color: #526277; display: block; font-size: .73rem; font-weight: 700; margin-bottom: 7px; }
 .form-field input, .form-field select, .form-field textarea { width: 100%; }
 .required-mark { color: #16803c; margin-left: 3px; }
+.field-entry-page { margin: 0 auto; max-width: 1080px; }
+.field-entry-heading { margin-bottom: 24px; }
+.field-entry-heading h1 { color: var(--ink); font-size: clamp(1.6rem, 4vw, 2.15rem); font-weight: 760; letter-spacing: -.045em; margin: 9px 0 5px; }
+.field-entry-heading p { color: var(--muted); margin: 0; }
+.field-entry-actions { display: grid; gap: 13px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 28px; }
+.field-action-card { align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); color: var(--ink); display: flex; gap: 15px; min-height: 88px; padding: 17px; text-decoration: none; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.field-action-card:hover { border-color: #8fbd99; box-shadow: 0 12px 28px rgba(17,31,18,.1); color: var(--ink); transform: translateY(-2px); }
+.field-action-icon, .field-recent-icon { align-items: center; background: var(--teal-soft); border-radius: 11px; color: var(--teal); display: flex; flex: 0 0 46px; font-size: 1.15rem; height: 46px; justify-content: center; }
+.field-action-copy { display: flex; flex: 1; flex-direction: column; gap: 4px; }
+.field-action-copy strong { font-size: .92rem; }
+.field-action-copy small, .field-recent-copy small { color: var(--muted); font-size: .75rem; }
+.field-action-arrow { color: #93a095; }
+.field-recent .card-header { align-items: center; display: flex; }
+.field-recent-list { display: grid; }
+.field-recent-item { align-items: center; border-bottom: 1px solid #edf0ed; display: flex; gap: 12px; padding: 12px 0; }
+.field-recent-item:first-child { padding-top: 0; }
+.field-recent-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.field-recent-icon { flex-basis: 36px; font-size: .9rem; height: 36px; }
+.field-recent-copy { display: flex; flex: 1; flex-direction: column; gap: 3px; }
+.field-recent-copy strong { font-size: .82rem; }
+.field-recorded-label { background: var(--teal-soft); border-radius: 20px; color: #145e2d; font-size: .68rem; font-weight: 700; padding: 5px 9px; }
+.field-recent .card-header h2 { margin-top: 2px; }
 .form-actions { border-top: 1px solid var(--line); display: flex; gap: 9px; justify-content: flex-end; margin-top: 30px; padding-top: 20px; }
 .alert { border: 0; border-radius: 10px; font-size: .82rem; }
 .alert-info { background: #eaf3fb; color: #2c608d; }
@@ -171,7 +193,7 @@ form label, .form-label { color: #526277; font-size: .75rem; font-weight: 700; m
 .btn-group .btn.active { background: var(--teal-soft); border-color: #9bded6; color: #087d70; }
 canvas { max-height: 340px; }
 @media (max-width: 991.98px) { .app-sidebar { min-height: 100vh; position: fixed; } .app-topbar { height: 68px; } .user-name, .signout-button { display: none; } }
-@media (max-width: 575.98px) { .content-container { padding: 22px 15px; } .app-footer { padding-left: 15px; padding-right: 15px; } .app-footer span:last-child { display: none; } .page-heading { align-items: flex-start; flex-direction: column; } .page-heading .btn { width: 100%; } .topbar-icon { border-right: 0; padding-right: 3px; } .metric-card { min-height: 110px; padding: 14px; } }
+@media (max-width: 575.98px) { .content-container { padding: 22px 15px; } .app-footer { padding-left: 15px; padding-right: 15px; } .app-footer span:last-child { display: none; } .page-heading { align-items: flex-start; flex-direction: column; } .page-heading .btn { width: 100%; } .topbar-icon { border-right: 0; padding-right: 3px; } .metric-card { min-height: 110px; padding: 14px; } .field-entry-actions { grid-template-columns: 1fr; gap: 10px; } .field-action-card { min-height: 76px; padding: 14px; } .form-grid { grid-template-columns: 1fr; gap: 15px; } .form-actions { flex-direction: column-reverse; } .form-actions .btn { min-height: 46px; width: 100%; } form input:not([type="checkbox"]):not([type="radio"]), form select { min-height: 46px; } .form-card-intro { align-items: flex-start; } }
 @media print { .app-sidebar, .app-topbar, .app-footer, form, .btn, .mobile-menu-button { display: none !important; } .content-container { max-width: none; padding: 0; } .card { box-shadow: none !important; border: 0; } }
 
 /* FleetOps green and black palette */

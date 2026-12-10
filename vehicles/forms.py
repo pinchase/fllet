@@ -8,7 +8,7 @@ from .models import ComplianceDocument, ServiceSchedule, Vehicle, VehicleAssignm
 class VehicleForm(forms.ModelForm):
     class Meta:
         model = Vehicle
-        fields = ["registration_number", "vehicle_type", "work_type", "assigned_driver", "status", "tank_capacity_litres", "remarks"]
+        fields = ["registration_number", "chassis_number", "vehicle_type", "work_type", "assigned_driver", "status", "tank_capacity_litres", "remarks"]
         widgets = {"remarks": forms.Textarea(attrs={"rows": 3})}
 
     def __init__(self, *args, **kwargs):

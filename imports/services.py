@@ -29,6 +29,8 @@ REQUIRED_HEADERS = {
 }
 
 TEMPLATE_HEADERS = {
+    "vehicles": REQUIRED_HEADERS["vehicles"] | {"chassis_number"},
+    "fuel": REQUIRED_HEADERS["fuel"] | {"fuel_station", "actual_operator", "additional_operator"},
     "maintenance": REQUIRED_HEADERS["maintenance"] | {
         "parked_date", "previous_service_date", "previous_odometer", "driver_2",
         "description", "fuel_quantity_litres", "amount_paid", "chassis_number",
@@ -163,7 +165,7 @@ def _integer(value):
     return int(number)
 
 
-def validate_and_import(uploaded_file, import_type, user):
+def validate_and_import(uploaded_file, import_type, user, *, commit=True):
     if import_type not in REQUIRED_HEADERS:
         return 0, 0, [f"Unsupported import type: {import_type}"]
     rows = rows_from_upload(uploaded_file)
@@ -175,28 +177,51 @@ def validate_and_import(uploaded_file, import_type, user):
         return len(rows), 0, [f"Missing required columns: {', '.join(sorted(missing))}"]
 
     valid_rows = []
+    valid_source_rows = 0
     mileage_keys = set()
+    file_unique_keys = set()
+    vehicle_chassis_updates = {}
     for index, row in enumerate(rows, start=2):
         try:
             if import_type == "vehicles":
-                vehicle = Vehicle(registration_number=_required_text(row, "registration_number"), vehicle_type=_choice_value(row["vehicle_type"], Vehicle.VehicleType.choices, "Vehicle type"), work_type=_choice_value(row["work_type"], Vehicle.WorkType.choices, "Work type"), remarks=row.get("remarks", "") or "")
+                chassis_number = str(row.get("chassis_number") or "").strip() or None
+                vehicle = Vehicle(registration_number=_required_text(row, "registration_number"), chassis_number=chassis_number, vehicle_type=_choice_value(row["vehicle_type"], Vehicle.VehicleType.choices, "Vehicle type"), work_type=_choice_value(row["work_type"], Vehicle.WorkType.choices, "Work type"), remarks=row.get("remarks", "") or "")
                 vehicle.full_clean()
                 if Vehicle.objects.filter(registration_number=vehicle.registration_number).exists():
                     raise ValueError("registration number already exists")
+                unique_key = ("vehicle", vehicle.registration_number.casefold())
+                if unique_key in file_unique_keys:
+                    raise ValueError("registration number is repeated in this file")
+                file_unique_keys.add(unique_key)
                 valid_rows.append(vehicle)
             elif import_type == "personnel":
                 staff = StaffMember(full_name=_required_text(row, "full_name"), staff_identifier=row.get("staff_identifier") or None, operational_role=_choice_value(row["operational_role"], StaffMember.Role.choices, "Operational role"), contact_information=row.get("contact_information", "") or "")
                 staff.full_clean()
+                if staff.staff_identifier:
+                    unique_key = ("staff_identifier", staff.staff_identifier.casefold())
+                    if unique_key in file_unique_keys:
+                        raise ValueError("staff identifier is repeated in this file")
+                    file_unique_keys.add(unique_key)
                 valid_rows.append(staff)
             elif import_type == "fuel":
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
-                transaction_record = FuelTransaction(refuelling_date=parse_date(row["refuelling_date"]), vehicle=vehicle, fuel_quantity_litres=_number(row["fuel_quantity_litres"]), amount_paid=_number(row["amount_paid"]), odometer_reading=_integer(row["odometer_reading"]) if row.get("odometer_reading") not in (None, "") else None, recorded_by=user)
+                actual_operator_name = str(row.get("actual_operator") or row.get("driver_1") or "").strip()
+                actual_operator = StaffMember.objects.get(full_name__iexact=actual_operator_name) if actual_operator_name else None
+                operator_name = str(row.get("additional_operator") or row.get("driver_2") or "").strip()
+                additional_operator = StaffMember.objects.get(full_name__iexact=operator_name) if operator_name else None
+                if actual_operator and additional_operator and actual_operator.pk == additional_operator.pk:
+                    raise ValueError("Driver 2 cannot be the same as Driver 1.")
+                transaction_record = FuelTransaction(refuelling_date=parse_date(row["refuelling_date"]), vehicle=vehicle, fuel_quantity_litres=_number(row["fuel_quantity_litres"]), amount_paid=_number(row["amount_paid"]), fuel_station=str(row.get("fuel_station") or row.get("provider") or "").strip(), odometer_reading=_integer(row["odometer_reading"]) if row.get("odometer_reading") not in (None, "") else None, actual_operator=actual_operator, additional_operator=additional_operator, recorded_by=user)
                 transaction_record.full_clean()
                 valid_rows.append(transaction_record)
             elif import_type == "deliveries":
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
                 record = DeliveryRecord(delivery_date=parse_date(row["delivery_date"]), vehicle=vehicle, number_of_deliveries=_integer(row["number_of_deliveries"]), number_of_returns=_integer(row["number_of_returns"]), total_quantity_delivered=_number(row["total_quantity_delivered"]), total_delivery_value=_number(row["total_delivery_value"]), shops_delivered=row.get("shops_delivered", "") or "", recorded_by=user)
                 record.full_clean()
+                unique_key = ("delivery", vehicle.pk, record.delivery_date)
+                if unique_key in file_unique_keys:
+                    raise ValueError("a delivery record for this vehicle and date is repeated in this file")
+                file_unique_keys.add(unique_key)
                 valid_rows.append(record)
             elif import_type == "dispatch":
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
@@ -217,14 +242,16 @@ def validate_and_import(uploaded_file, import_type, user):
                     updated_by_name=row.get("updated_by", "") or "",
                 )
                 invoice.full_clean()
+                unique_key = ("invoice", invoice.invoice_number.casefold())
+                if unique_key in file_unique_keys:
+                    raise ValueError("invoice number is repeated in this file")
+                file_unique_keys.add(unique_key)
                 valid_rows.append(invoice)
             elif import_type == "maintenance":
                 vehicle = Vehicle.objects.get(registration_number=_required_text(row, "registration_number"))
-                service_type = _choice_value(
-                    row["service_type"],
-                    [("Mechanical Repair", "Mechanical Repair"), ("Refueling", "Refueling"), ("Oil Change", "Oil Change"), ("Other", "Other")],
-                    "Type of service",
-                )
+                raw_service_type = str(row["service_type"]).strip()
+                is_refueling = raw_service_type.casefold() == "refueling"
+                service_type = None if is_refueling else _choice_value(raw_service_type, MaintenanceRecord.ServiceType.choices, "Type of service")
                 service_date = parse_date(row["service_date"])
                 if service_date > timezone.localdate():
                     raise ValueError("Service date cannot be in the future.")
@@ -237,6 +264,7 @@ def validate_and_import(uploaded_file, import_type, user):
                 driver1 = StaffMember.objects.get(full_name__iexact=_required_text(row, "driver_1"))
                 provider = _required_text(row, "provider")
                 driver2_name = str(row.get("driver_2") or "").strip()
+                driver2 = None
                 if driver2_name:
                     driver2 = StaffMember.objects.get(full_name__iexact=driver2_name)
                     if driver2.pk == driver1.pk:
@@ -246,7 +274,19 @@ def validate_and_import(uploaded_file, import_type, user):
                     raise ValueError("Odometer reading cannot be negative.")
                 description = str(row.get("description") or "").strip()
                 chassis_number = str(row.get("chassis_number") or "").strip()
-                if service_type == "Refueling":
+                if chassis_number:
+                    existing_chassis = vehicle_chassis_updates.get(vehicle.pk, vehicle.chassis_number)
+                    if existing_chassis and existing_chassis.casefold() != chassis_number.casefold():
+                        raise ValueError(f"Chassis number does not match the vehicle register ({existing_chassis}).")
+                    if not existing_chassis:
+                        if Vehicle.objects.filter(chassis_number__iexact=chassis_number).exclude(pk=vehicle.pk).exists():
+                            raise ValueError("chassis number is already assigned to another vehicle")
+                        vehicle.chassis_number = chassis_number
+                        vehicle_chassis_updates[vehicle.pk] = chassis_number
+                        valid_rows.append(vehicle)
+                    else:
+                        vehicle.chassis_number = existing_chassis
+                if is_refueling:
                     if row.get("fuel_quantity_litres") in (None, ""):
                         raise ValueError("Refueling rows require fuel_quantity_litres.")
                     if row.get("amount_paid") in (None, ""):
@@ -260,43 +300,31 @@ def validate_and_import(uploaded_file, import_type, user):
                         vehicle=vehicle,
                         fuel_quantity_litres=litres,
                         amount_paid=amount,
+                        fuel_station=provider,
                         odometer_reading=odometer,
                         actual_operator=driver1,
+                        additional_operator=driver2,
                         recorded_by=user,
-                        remarks="; ".join(part for part in (
-                            f"Fuel station: {provider}",
-                            f"Chassis: {chassis_number}" if chassis_number else "",
-                            f"Driver 2: {driver2_name}" if driver2_name else "",
-                            description,
-                        ) if part),
+                        remarks=description,
                     )
                     fuel.full_clean()
                     valid_rows.append(fuel)
                 else:
                     previous_odometer = _integer(row["previous_odometer"]) if row.get("previous_odometer") not in (None, "") else None
-                    details = [f"Service type: {service_type}"]
-                    if chassis_number:
-                        details.append(f"Chassis: {chassis_number}")
-                    if previous_service_date:
-                        details.append(f"Previous service date: {previous_service_date.isoformat()}")
-                    if driver1:
-                        details.append(f"Driver 1: {driver1.full_name}")
-                    if driver2_name:
-                        details.append(f"Driver 2: {driver2_name}")
-                    if row.get("distance_since_previous") not in (None, ""):
-                        details.append(f"Km since previous: {row['distance_since_previous']}")
-                    if row.get("days_down") not in (None, ""):
-                        details.append(f"Days down: {row['days_down']}")
                     maintenance = MaintenanceRecord(
                         vehicle=vehicle,
+                        service_type=service_type,
                         date_sent_to_garage=parked_date or service_date,
                         date_returned=service_date,
+                        previous_service_date=previous_service_date,
                         mileage_before_repair=previous_odometer,
                         mileage_after_repair=odometer,
-                        nature_of_repair=f"{service_type}: {description}" if description else service_type,
+                        actual_operator=driver1,
+                        additional_operator=driver2,
+                        nature_of_repair=description or MaintenanceRecord.ServiceType(service_type).label,
                         garage_service_provider=provider,
                         recorded_by=user,
-                        remarks="; ".join(details),
+                        remarks="",
                     )
                     maintenance.full_clean()
                     valid_rows.append(maintenance)
@@ -328,10 +356,13 @@ def validate_and_import(uploaded_file, import_type, user):
                     record = MileageRecord(vehicle=vehicle, recording_date=recording_date, session=session, odometer_reading=reading, movement_time=movement_time, actual_operator=operator, recorded_by=user, remarks=note)
                     record.full_clean()
                     valid_rows.append(record)
+            valid_source_rows += 1
         except (ValueError, TypeError, InvalidOperation, KeyError, ValidationError, Vehicle.DoesNotExist, StaffMember.DoesNotExist) as exc:
             errors.append(f"Row {index}: {exc}")
     if errors:
-        return len(rows), 0, errors
+        return len(rows), 0 if commit else valid_source_rows, errors
+    if not commit:
+        return len(rows), valid_source_rows, []
     try:
         with transaction.atomic():
             for item in valid_rows:
