@@ -8,8 +8,38 @@ from audit.services import record_change, snapshot
 from .services import build_dashboard, management_alerts, selected_period
 from vehicles.models import Vehicle
 from vehicles.services import generate_due_alerts, upcoming_items
-from fleetops.permissions import ADMIN_GROUPS, role_required
+from fleetops.permissions import ADMIN_GROUPS, ENTRY_GROUPS, role_required
 from .operations import QUEUE_KIND, sync_operations_queue
+
+
+@login_required
+@role_required(ENTRY_GROUPS)
+def field_entry(request):
+    from deliveries.models import DeliveryRecord
+    from fuel.models import FuelTransaction
+    from maintenance.models import MaintenanceRecord
+    from mileage.models import MileageRecord
+
+    recent_records = []
+    record_sources = (
+        (MileageRecord, "recording_date", "Mileage"),
+        (FuelTransaction, "refuelling_date", "Fuel"),
+        (DeliveryRecord, "delivery_date", "Delivery"),
+        (MaintenanceRecord, "date_sent_to_garage", "Maintenance"),
+    )
+    for model, date_field, kind in record_sources:
+        for record in model.objects.filter(recorded_by=request.user).select_related("vehicle")[:5]:
+            recent_records.append({"record": record, "date": getattr(record, date_field), "kind": kind})
+    recent_records.sort(key=lambda item: (item["date"], item["record"].created_at), reverse=True)
+
+    actions = [
+        {"title": "Record movement", "detail": "Enter the vehicle odometer reading", "url": "mileage:create", "icon": "speedometer2"},
+        {"title": "Record fuel", "detail": "Log a refuelling and its cost", "url": "fuel:create", "icon": "fuel-pump-fill"},
+        {"title": "Record delivery", "detail": "Capture daily delivery totals", "url": "deliveries:create", "icon": "box-seam-fill"},
+        {"title": "Record maintenance", "detail": "Log a garage visit or repair", "url": "maintenance:create", "icon": "tools"},
+        {"title": "Upload a spreadsheet", "detail": "Import records from a template", "url": "imports:upload", "icon": "upload"},
+    ]
+    return render(request, "dashboard/field_entry.html", {"actions": actions, "recent_records": recent_records[:8]})
 
 
 def home(request):

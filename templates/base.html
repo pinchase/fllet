@@ -16,7 +16,7 @@
   <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="appSidebar" aria-label="Main navigation">
     <div class="sidebar-inner">
       <div class="sidebar-brand">
-        <a href="{% if request.user.is_superuser or perms.audit.view_systemconfiguration %}{% url 'dashboard' %}{% else %}{% url 'mileage:create' %}{% endif %}" class="brand-link"><span class="brand-mark"><i class="bi bi-truck-front-fill"></i></span><span><strong>Fleet<span>Ops</span></strong><small>Operations intelligence</small></span></a>
+        <a href="{% if request.user.is_superuser or perms.audit.view_systemconfiguration %}{% url 'dashboard' %}{% else %}{% url 'field_entry' %}{% endif %}" class="brand-link"><span class="brand-mark"><i class="bi bi-truck-front-fill"></i></span><span><strong>Fleet<span>Ops</span></strong><small>Operations intelligence</small></span></a>
         <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close navigation"></button>
       </div>
       <nav class="sidebar-nav">
@@ -40,6 +40,7 @@
         <a class="sidebar-link {% if request.resolver_match.namespace == 'imports' %}active{% endif %}" href="{% url 'imports:history' %}"><i class="bi bi-upload"></i><span>Imports</span></a>
         {% else %}
         <span class="nav-section-label">Data entry</span>
+        <a class="sidebar-link {% if request.resolver_match.url_name == 'field_entry' %}active{% endif %}" href="{% url 'field_entry' %}"><i class="bi bi-lightning-charge-fill"></i><span>Quick entry home</span></a>
         <a class="sidebar-link" href="{% url 'personnel:create' %}"><i class="bi bi-person-plus-fill"></i><span>Add personnel</span></a>
         <a class="sidebar-link" href="{% url 'vehicles:create' %}"><i class="bi bi-car-front-fill"></i><span>Register vehicle</span></a>
         <a class="sidebar-link" href="{% url 'vehicles:schedule-create' %}"><i class="bi bi-calendar2-check-fill"></i><span>Add service schedule</span></a>

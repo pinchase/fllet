@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Quick entry | FleetOps{% endblock %}
+{% block content %}
+<div class="field-entry-page">
+  <div class="field-entry-heading">
+    <div><span class="eyebrow"><span class="eyebrow-dot"></span> Field workspace</span><h1>What are you recording?</h1><p>Start a new fleet record or check your latest submissions.</p></div>
+  </div>
+  <section class="field-entry-actions" aria-label="Create a fleet record">
+    {% for action in actions %}
+    <a class="field-action-card" href="{% url action.url %}">
+      <span class="field-action-icon"><i class="bi bi-{{ action.icon }}"></i></span>
+      <span class="field-action-copy"><strong>{{ action.title }}</strong><small>{{ action.detail }}</small></span>
+      <i class="bi bi-arrow-right field-action-arrow" aria-hidden="true"></i>
+    </a>
+    {% endfor %}
+  </section>
+
+  <section class="field-recent card" aria-labelledby="field-recent-title">
+    <div class="card-header"><div><span class="section-kicker">Your activity</span><h2 id="field-recent-title" class="mb-0">Recent submissions</h2></div></div>
+    <div class="card-body">
+      {% if recent_records %}
+      <div class="field-recent-list">
+        {% for item in recent_records %}
+        <div class="field-recent-item"><span class="field-recent-icon"><i class="bi {% if item.kind == 'Mileage' %}bi-speedometer2{% elif item.kind == 'Fuel' %}bi-fuel-pump-fill{% elif item.kind == 'Delivery' %}bi-box-seam-fill{% else %}bi-tools{% endif %}"></i></span><div class="field-recent-copy"><strong>{{ item.kind }} · {{ item.record.vehicle.registration_number }}</strong><small>{{ item.date|date:"M j, Y" }}</small></div><span class="field-recorded-label">Saved</span></div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state"><span><i class="bi bi-clipboard2-check"></i></span><strong>No submissions yet</strong><p>Your recent records will appear here after you save one.</p></div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
