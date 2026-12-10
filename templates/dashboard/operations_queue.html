@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Operations queue | Fleet Operations{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <h1 class="h3">Operations queue</h1>
+    <p class="text-muted mb-0">Review active fleet issues in one place. Items clear automatically when their underlying issue is fixed.</p>
+  </div>
+  <a class="btn btn-outline-primary" href="{% url 'dashboard' %}">Dashboard</a>
+</div>
+
+<div class="d-flex gap-2 mb-3">
+  <a class="btn {% if not show_resolved %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'operations_queue' %}">Open <span class="badge text-bg-light">{{ counts.open }}</span></a>
+  <a class="btn {% if show_resolved %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'operations_queue' %}?status=resolved">Resolved <span class="badge text-bg-light">{{ counts.resolved }}</span></a>
+</div>
+
+<div class="card shadow-sm">
+  <div class="list-group list-group-flush">
+    {% for alert in alerts %}
+    <section class="list-group-item p-3 p-lg-4">
+      <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+        <div class="flex-grow-1">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge text-bg-{% if alert.severity == 'danger' %}danger{% elif alert.severity == 'warning' %}warning{% else %}info{% endif %}">{{ alert.severity|title }}</span>
+            <span class="badge rounded-pill text-bg-light">{{ alert.metadata.category }}</span>
+            {% if alert.resolved %}<span class="badge text-bg-success">Resolved</span>{% endif %}
+          </div>
+          <h2 class="h6 mb-1">{{ alert.title }}</h2>
+          <p class="mb-1">{{ alert.message }}</p>
+          {% if alert.vehicle %}<div class="small text-muted">Vehicle: {{ alert.vehicle.registration_number }}</div>{% elif alert.staff_member %}<div class="small text-muted">Staff: {{ alert.staff_member.full_name }}</div>{% endif %}
+          {% if alert.metadata.action_url and not alert.resolved %}
+          <a class="btn btn-sm btn-outline-primary mt-2" href="{{ alert.metadata.action_url }}">{{ alert.metadata.action_label|default:"Review" }}</a>
+          {% elif alert.metadata.category == 'Dispatch' and not alert.resolved %}
+          <span class="small text-muted d-block mt-2">Invoice review screen is not available for this account yet.</span>
+          {% endif %}
+        </div>
+        <div class="d-flex align-items-start">
+          {% if not alert.resolved %}
+          <form method="post" action="{% url 'operations_queue_action' alert.pk %}">
+            {% csrf_token %}<input type="hidden" name="action" value="resolve">
+            <button class="btn btn-sm btn-outline-success">Mark resolved</button>
+          </form>
+          {% elif alert.metadata.source_active %}
+          <form method="post" action="{% url 'operations_queue_action' alert.pk %}">
+            {% csrf_token %}<input type="hidden" name="action" value="reopen">
+            <button class="btn btn-sm btn-outline-secondary">Reopen</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+    {% empty %}
+    <div class="list-group-item p-4 text-center text-muted">
+      {% if show_resolved %}There are no resolved queue items yet.{% else %}The operations queue is clear.{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
