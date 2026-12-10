@@ -5,9 +5,9 @@ from .models import ComplianceDocument, ServiceSchedule, Vehicle, VehicleAssignm
 
 @admin.register(Vehicle)
 class VehicleAdmin(admin.ModelAdmin):
-    list_display = ("registration_number", "vehicle_type", "work_type", "status", "assigned_driver", "tank_capacity_litres")
+    list_display = ("registration_number", "chassis_number", "vehicle_type", "work_type", "status", "assigned_driver", "tank_capacity_litres")
     list_filter = ("vehicle_type", "work_type", "status")
-    search_fields = ("registration_number", "assigned_driver__full_name")
+    search_fields = ("registration_number", "chassis_number", "assigned_driver__full_name")
 
 
 @admin.register(VehicleAssignment)

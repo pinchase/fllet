@@ -20,7 +20,7 @@ def vehicle_list(request):
     status = request.GET.get("status", "")
     vehicles = Vehicle.objects.select_related("assigned_driver")
     if query:
-        vehicles = vehicles.filter(Q(registration_number__icontains=query) | Q(assigned_driver__full_name__icontains=query))
+        vehicles = vehicles.filter(Q(registration_number__icontains=query) | Q(chassis_number__icontains=query) | Q(assigned_driver__full_name__icontains=query))
     if status:
         vehicles = vehicles.filter(status=status)
     return render(request, "vehicles/list.html", {"vehicles": vehicles, "query": query, "status": status, "status_choices": Vehicle.Status.choices})

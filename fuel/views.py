@@ -13,7 +13,7 @@ from .models import FuelTransaction
 @login_required
 @role_required(ADMIN_GROUPS)
 def fuel_list(request):
-    transactions = FuelTransaction.objects.select_related("vehicle", "actual_operator")
+    transactions = FuelTransaction.objects.select_related("vehicle", "actual_operator", "additional_operator")
     refuelling_date = request.GET.get("date", "")
     if refuelling_date:
         transactions = transactions.filter(refuelling_date=refuelling_date)

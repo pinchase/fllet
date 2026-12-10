@@ -13,7 +13,7 @@ from .models import MaintenanceRecord
 @login_required
 @role_required(ADMIN_GROUPS)
 def maintenance_list(request):
-    records = MaintenanceRecord.objects.select_related("vehicle")
+    records = MaintenanceRecord.objects.select_related("vehicle", "actual_operator", "additional_operator")
     status = request.GET.get("status", "")
     if status == "open":
         records = records.filter(date_returned__isnull=True)

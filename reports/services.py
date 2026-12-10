@@ -15,19 +15,19 @@ from vehicles.models import Vehicle
 REPORTS = {
     "movement": ("Daily Vehicle Movement Report", ["Date", "Vehicle", "Session", "Odometer", "Status"]),
     "mileage": ("Daily Mileage Report", ["Date", "Vehicle", "Session", "Odometer", "Status"]),
-    "fuel": ("Fuel Purchase Report", ["Date", "Vehicle", "Litres", "Amount (KSh)", "Cost/Litre"]),
-    "fuel_expenditure": ("Fuel Expenditure Report", ["Date", "Vehicle", "Litres", "Amount (KSh)", "Cost/Litre"]),
+    "fuel": ("Fuel Purchase Report", ["Date", "Vehicle", "Fuel station", "Driver 1", "Driver 2", "Litres", "Amount (KSh)", "Cost/Litre"]),
+    "fuel_expenditure": ("Fuel Expenditure Report", ["Date", "Vehicle", "Fuel station", "Driver 1", "Driver 2", "Litres", "Amount (KSh)", "Cost/Litre"]),
     "fuel_efficiency": ("Fuel Efficiency & Cost Report", ["Scope", "Vehicle", "Driver", "Kilometres", "Litres", "Km/L", "Cost/Km"]),
-    "fuel_anomalies": ("Fuel Anomaly Report", ["Date", "Vehicle", "Operator", "Litres", "Tank capacity", "Reason"]),
+    "fuel_anomalies": ("Fuel Anomaly Report", ["Date", "Vehicle", "Fuel station", "Operator", "Litres", "Tank capacity", "Reason"]),
     "deliveries": ("Daily Delivery Report", ["Date", "Vehicle", "Driver", "Deliveries", "Returns", "Quantity", "Value (KSh)"]),
     "monthly_delivery": (
         "Monthly Delivery Performance Report",
         ["Date", "Vehicle", "Driver", "Deliveries", "Returns", "Quantity", "Value (KSh)"],
     ),
-    "maintenance": ("Vehicle Maintenance Report", ["Vehicle", "Sent to garage", "Returned", "Duration days", "Amount (KSh)", "Repair"]),
+    "maintenance": ("Vehicle Maintenance Report", ["Vehicle", "Chassis", "Service type", "Driver 1", "Driver 2", "Provider", "Sent to garage", "Returned", "Previous service", "Duration days", "Amount (KSh)", "Repair"]),
     "maintenance_expenditure": (
         "Maintenance Expenditure Report",
-        ["Vehicle", "Sent to garage", "Returned", "Duration days", "Amount (KSh)", "Repair"],
+        ["Vehicle", "Chassis", "Service type", "Driver 1", "Driver 2", "Provider", "Sent to garage", "Returned", "Previous service", "Duration days", "Amount (KSh)", "Repair"],
     ),
     "performance": (
         "Vehicle Performance Comparison",
@@ -63,7 +63,7 @@ def report_rows(kind, start=None, end=None, vehicle_id=None, driver_id=None):
             for r in records
         ]
     if base_kind == "fuel":
-        records = FuelTransaction.objects.select_related("vehicle").order_by("refuelling_date")
+        records = FuelTransaction.objects.select_related("vehicle", "actual_operator", "additional_operator").order_by("refuelling_date")
         if start:
             records = records.filter(refuelling_date__gte=start)
         if end:
@@ -71,7 +71,7 @@ def report_rows(kind, start=None, end=None, vehicle_id=None, driver_id=None):
         if vehicle_id:
             records = records.filter(vehicle_id=vehicle_id)
         return [
-            [r.refuelling_date, r.vehicle.registration_number, r.fuel_quantity_litres, r.amount_paid, r.cost_per_litre] for r in records
+            [r.refuelling_date, r.vehicle.registration_number, r.fuel_station, r.actual_operator.full_name if r.actual_operator else "", r.additional_operator.full_name if r.additional_operator else "", r.fuel_quantity_litres, r.amount_paid, r.cost_per_litre] for r in records
         ]
     if base_kind == "fuel_efficiency":
         rows = []
@@ -87,7 +87,7 @@ def report_rows(kind, start=None, end=None, vehicle_id=None, driver_id=None):
     if base_kind == "fuel_anomalies":
         update_fuel_anomalies()
         records = (
-            FuelTransaction.objects.filter(is_anomalous=True).select_related("vehicle", "actual_operator").order_by("-refuelling_date")
+            FuelTransaction.objects.filter(is_anomalous=True).select_related("vehicle", "actual_operator", "additional_operator").order_by("-refuelling_date")
         )
         if start:
             records = records.filter(refuelling_date__gte=start)
@@ -101,6 +101,7 @@ def report_rows(kind, start=None, end=None, vehicle_id=None, driver_id=None):
             [
                 r.refuelling_date,
                 r.vehicle.registration_number,
+                r.fuel_station,
                 r.actual_operator.full_name if r.actual_operator else "",
                 r.fuel_quantity_litres,
                 r.vehicle.tank_capacity_litres or "",
@@ -129,7 +130,7 @@ def report_rows(kind, start=None, end=None, vehicle_id=None, driver_id=None):
             for r in records
         ]
     if base_kind == "maintenance":
-        records = MaintenanceRecord.objects.select_related("vehicle").order_by("date_sent_to_garage")
+        records = MaintenanceRecord.objects.select_related("vehicle", "actual_operator", "additional_operator").order_by("date_sent_to_garage")
         if start:
             records = records.filter(date_sent_to_garage__gte=start)
         if end:
@@ -139,8 +140,14 @@ def report_rows(kind, start=None, end=None, vehicle_id=None, driver_id=None):
         return [
             [
                 r.vehicle.registration_number,
+                r.vehicle.chassis_number or "",
+                r.get_service_type_display(),
+                r.actual_operator.full_name if r.actual_operator else "",
+                r.additional_operator.full_name if r.additional_operator else "",
+                r.garage_service_provider,
                 r.date_sent_to_garage,
                 r.date_returned or "Open",
+                r.previous_service_date or "",
                 r.duration_days,
                 r.amount_spent,
                 r.nature_of_repair,
