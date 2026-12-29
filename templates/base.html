@@ -30,6 +30,7 @@
         <a class="sidebar-link {% if request.resolver_match.namespace == 'vehicles' and 'schedule' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'vehicles:schedules' %}"><i class="bi bi-calendar2-check-fill"></i><span>Service schedules</span></a>
         <a class="sidebar-link {% if request.resolver_match.namespace == 'vehicles' and 'compliance' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'vehicles:compliance' %}"><i class="bi bi-shield-check"></i><span>Compliance</span></a>
         <a class="sidebar-link {% if request.resolver_match.namespace == 'personnel' %}active{% endif %}" href="{% url 'personnel:list' %}"><i class="bi bi-people-fill"></i><span>Personnel</span></a>
+        <a class="sidebar-link {% if request.resolver_match.namespace == 'accounts' %}active{% endif %}" href="{% url 'accounts:list' %}"><i class="bi bi-person-lock"></i><span>User accounts</span></a>
         <span class="nav-section-label">Operations</span>
         <a class="sidebar-link {% if request.resolver_match.namespace == 'mileage' %}active{% endif %}" href="{% url 'mileage:list' %}"><i class="bi bi-speedometer2"></i><span>Mileage & movement</span></a>
         <a class="sidebar-link {% if request.resolver_match.namespace == 'fuel' %}active{% endif %}" href="{% url 'fuel:list' %}"><i class="bi bi-fuel-pump-fill"></i><span>Fuel purchases</span></a>

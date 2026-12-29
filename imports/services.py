@@ -1,6 +1,6 @@
 import csv
 import re
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from io import TextIOWrapper
 
@@ -63,7 +63,7 @@ HEADER_ALIASES = {
     "odometer_at_service": "odometer_reading", "odometer_at_refueling": "odometer_reading",
     "odometer_at_service_refueling": "odometer_reading", "odometer_at_previous": "previous_odometer",
     "odometer_at_previous_service": "previous_odometer", "amount_in_litres": "fuel_quantity_litres",
-    "litres": "fuel_quantity_litres", "amount_in_ksh": "amount_paid",
+    "litres": "fuel_quantity_litres", "amount_in_ksh": "amount_paid", "amount": "amount_paid",
     "km_since_previous": "distance_since_previous",
     "chassis_no": "chassis_number", "chassis": "chassis_number",
 }
@@ -108,6 +108,8 @@ def parse_date(value):
         return value.date()
     if isinstance(value, date):
         return value
+    if isinstance(value, (int, float)):
+        return date(1899, 12, 30) + timedelta(days=float(value))
     text = str(value).strip()
     for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y"):
         try:
@@ -166,6 +168,10 @@ def _integer(value):
 
 
 def validate_and_import(uploaded_file, import_type, user, *, commit=True):
+    if import_type == "vans_dispatch":
+        from .legacy import validate_vans_dispatch
+
+        return validate_vans_dispatch(uploaded_file, user, commit=commit)
     if import_type not in REQUIRED_HEADERS:
         return 0, 0, [f"Unsupported import type: {import_type}"]
     rows = rows_from_upload(uploaded_file)

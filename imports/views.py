@@ -1,14 +1,16 @@
 import re
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from audit.services import record_change
 from fleetops.permissions import ADMIN_GROUPS, EDIT_GROUPS, role_required
 
 from .forms import ImportUploadForm
+from .legacy import legacy_preview_rows
 from .models import ImportBatch
 from .services import REQUIRED_HEADERS, TEMPLATE_HEADERS, rows_from_upload, validate_and_import
 
@@ -16,7 +18,11 @@ from .services import REQUIRED_HEADERS, TEMPLATE_HEADERS, rows_from_upload, vali
 def _preview_batch(request, batch):
     with batch.uploaded_file.open("rb") as source:
         total, valid_rows, errors = validate_and_import(source, batch.import_type, request.user, commit=False)
-        rows = rows_from_upload(source)
+        if batch.import_type == "vans_dispatch":
+            legacy_rows, _ = legacy_preview_rows(source)
+            rows = [{"source_sheet": item["source_sheet"], "source_row": item["source_row"], **item["cells"]} for item in legacy_rows]
+        else:
+            rows = rows_from_upload(source)
 
     batch.total_rows = total
     batch.imported_rows = 0
@@ -37,7 +43,7 @@ def _preview_batch(request, batch):
     global_error_summary = "; ".join(global_errors)
     preview_rows = [
         {
-            "number": index + 2,
+            "number": f"{row.get('source_sheet', '')} {row.get('source_row', index + 2)}" if batch.import_type == "vans_dispatch" else index + 2,
             "cells": [row.get(header, "") for header in headers],
             "error": row_errors.get(index + 2, global_error_summary),
         }
@@ -102,6 +108,11 @@ def import_history(request):
 @login_required
 @role_required(EDIT_GROUPS)
 def template_download(request, import_type):
+    if import_type == "vans_dispatch":
+        template_path = settings.BASE_DIR / "docs" / "vans_dispatch_upload_template.xlsx"
+        if not template_path.exists():
+            return HttpResponse("Template is not available", status=404)
+        return FileResponse(template_path.open("rb"), as_attachment=True, filename="vans_dispatch_upload_template.xlsx")
     headers = TEMPLATE_HEADERS.get(import_type, REQUIRED_HEADERS.get(import_type))
     if not headers:
         return HttpResponse("Unknown template", status=404)
