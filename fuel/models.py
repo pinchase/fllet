@@ -35,7 +35,7 @@ class FuelTransaction(models.Model):
             raise ValidationError({"amount_paid": "Amount cannot be negative."})
         if self.actual_operator_id and self.actual_operator_id == self.additional_operator_id:
             raise ValidationError({"additional_operator": "Driver 2 cannot be the same as Driver 1."})
-        if self.odometer_reading is not None:
+        if self.odometer_reading is not None and self.vehicle_id:
             previous = FuelTransaction.objects.filter(vehicle=self.vehicle).exclude(pk=self.pk).order_by("-refuelling_date", "-id").first()
             if previous and self.odometer_reading < previous.odometer_reading:
                 raise ValidationError({"odometer_reading": "This reading is lower than the vehicle's latest recorded fuel reading."})

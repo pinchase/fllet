@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Create user account | Fleet Operations{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-xl-8">
+  <div class="page-heading"><div><span class="eyebrow">Administration</span><h1 class="h3">Create user account</h1><p class="text-muted mb-0">Give a staff member a secure FleetOps login.</p></div></div>
+  <div class="card shadow-sm"><div class="card-body p-4">
+    <form method="post" novalidate>{% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label" for="{{ form.username.id_for_label }}">Username</label>{{ form.username }}{% for error in form.username.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+        <div class="col-md-6"><label class="form-label" for="{{ form.role.id_for_label }}">Application role</label>{{ form.role }}{% for error in form.role.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+        <div class="col-md-6"><label class="form-label" for="{{ form.first_name.id_for_label }}">First name</label>{{ form.first_name }}{% for error in form.first_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+        <div class="col-md-6"><label class="form-label" for="{{ form.last_name.id_for_label }}">Last name</label>{{ form.last_name }}{% for error in form.last_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+        <div class="col-12"><label class="form-label" for="{{ form.email.id_for_label }}">Email address <span class="text-muted fw-normal">(optional)</span></label>{{ form.email }}{% for error in form.email.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+        <div class="col-md-6"><label class="form-label" for="{{ form.password1.id_for_label }}">Temporary password</label>{{ form.password1 }}{% for error in form.password1.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+        <div class="col-md-6"><label class="form-label" for="{{ form.password2.id_for_label }}">Confirm password</label>{{ form.password2 }}{% for error in form.password2.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+      </div>
+      <div class="form-note mt-4"><strong>Role guidance</strong><br>Administrator accounts can view and edit the full application. Data Entry Officer accounts can submit operational records but cannot access administrator lists, reports, or existing-record edit screens.</div>
+      <div class="form-actions"><a class="btn btn-outline-secondary" href="{% url 'accounts:list' %}">Cancel</a><button class="btn btn-primary" type="submit">Create account</button></div>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

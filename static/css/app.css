@@ -169,6 +169,8 @@ form label, .form-label { color: #526277; font-size: .75rem; font-weight: 700; m
 .field-recorded-label { background: var(--teal-soft); border-radius: 20px; color: #145e2d; font-size: .68rem; font-weight: 700; padding: 5px 9px; }
 .field-recent .card-header h2 { margin-top: 2px; }
 .form-actions { border-top: 1px solid var(--line); display: flex; gap: 9px; justify-content: flex-end; margin-top: 30px; padding-top: 20px; }
+.import-help { background: #f4faf9; border: 1px solid #d8f0ec; border-radius: 10px; color: #4d6d70; font-size: .78rem; padding: 13px 15px; }
+.import-help strong { color: #087d70; }
 .alert { border: 0; border-radius: 10px; font-size: .82rem; }
 .alert-info { background: #eaf3fb; color: #2c608d; }
 .alert-success { background: var(--teal-soft); color: #145e2d; }
